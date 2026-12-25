@@ -1,6 +1,6 @@
 # Halvard handoff (read first; update after every key request)
 
-**State 2026-12-25: unified consolidation at 0.11.0 on branch `cursor/halvard-v1-consolidation-d83d` (PR #3 into `main`).** `reconcile/pr2-and-review` (v0.10.11) and `wip/local-v0.9.9-installer` (`a989567`) are both merged. Python 657 OK (8 skipped); root fanotify 10 OK; Rust on Linux 30 passed; Windows `cargo test` passed on GitHub. CI follow-up: skip Linux `os.pread` exec-hook tests on Windows, and hash a copied Python interpreter rather than a renamed `sleep` (uutils coreutils). Python/Rust/`CHANGELOG.md` versions are 0.11.0. Full picture: `docs/29-product-handoff.md`. Rules: `CLAUDE.md`. Never call Halvard ready to ship.
+**State 2026-12-25: `main` is 0.11.0.** PR #3 merged the unified consolidation (`5cb3cbf`). `reconcile/pr2-and-review` (v0.10.11) and `wip/local-v0.9.9-installer` (`a989567`) are both on `main`. GitHub CI on the merge commit was green: python-linux, python-windows, rust-windows. Python/Rust/`CHANGELOG.md` versions are 0.11.0. Full picture: `docs/29-product-handoff.md`. Rules: `CLAUDE.md`. Never call Halvard ready to ship.
 
 **Owner lock 2026-12-25:** ship Standalone Windows Stage A (ETW + Tripwires + Console + Automated Reports) as v1.0. Defer Stage B Windows Kernel Minifilter to v2.0.
 
