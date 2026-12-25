@@ -144,6 +144,7 @@ class CoverageAndIdentity(unittest.TestCase):
         self.assertEqual(info["exe_sha256"], hashlib.sha256(raw).hexdigest())
         self.assertIsNone(info["publisher"])
 
+    @unittest.skipUnless(hasattr(os, "pread"), "os.pread is the Linux fanotify read; Windows has no such call")
     def test_the_exec_hook_uses_pre_execute(self):
         bad = b"BAD-SAMPLE-LEFT-OUT"
         tmp = tempfile.mkdtemp()
@@ -179,6 +180,7 @@ class CoverageAndIdentity(unittest.TestCase):
         self.assertEqual(verdict.decision, "allow")
         self.assertTrue(any(e["kind"] == "ward.exec_verdict" and e["public"].get("decision") == "allow" for e in a.spool.entries()))
 
+    @unittest.skipUnless(hasattr(os, "pread"), "os.pread is the Linux fanotify read; Windows has no such call")
     def test_quarantine_of_a_denied_exec_runs_after_the_permission_callback(self):
         bad = b"BAD-SAMPLE-DEFER"
         tmp = tempfile.mkdtemp()
@@ -206,18 +208,18 @@ class CoverageAndIdentity(unittest.TestCase):
     def test_two_processes_of_one_binary_share_one_hash_and_a_changed_binary_does_not(self):
         if not os.path.exists("/proc/self/exe"):
             self.skipTest("no /proc")
-        import shutil, subprocess, time
-        sleep = shutil.which("sleep")
-        if not sleep:
-            self.skipTest("no sleep")
+        import shutil, subprocess, sys, time
         tmp = tempfile.mkdtemp()
         binpath = os.path.join(tmp, "sleepbin")
-        shutil.copy(sleep, binpath)
+        # Copy the interpreter, not `sleep`: on uutils coreutils a renamed sleep exits at once
+        # ("unknown program sleepbin"), so /proc/<pid>/exe is already gone when the hash runs.
+        shutil.copy(sys.executable, binpath)
         os.chmod(binpath, 0o755)
         host = linux.LinuxHost("t", tmp)
-        p1 = subprocess.Popen([binpath, "30"])
+        hold = [binpath, "-c", "import time; time.sleep(30)"]
+        p1 = subprocess.Popen(hold)
         time.sleep(0.05)
-        p2 = subprocess.Popen([binpath, "30"])
+        p2 = subprocess.Popen(hold)
         reads = []
         real_open = open
         def counting(file, mode="r", *args, **kwargs):
@@ -241,7 +243,7 @@ class CoverageAndIdentity(unittest.TestCase):
         original = hashlib.sha256(Path(binpath).read_bytes()).hexdigest()
         Path(binpath).write_bytes(Path(binpath).read_bytes() + b"\n#pad")
         os.chmod(binpath, 0o755)
-        p3 = subprocess.Popen([binpath, "30"])
+        p3 = subprocess.Popen(hold)
         try:
             h3 = host.proc(p3.pid)["exe_sha256"]
             self.assertNotEqual(h3, original)

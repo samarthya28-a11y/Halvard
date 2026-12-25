@@ -10,6 +10,7 @@ Unified `main` with `reconcile/pr2-and-review` (v0.10.11) and `wip/local-v0.9.9-
 - A rename that a sensor journals after the move no longer treats the new name as an overwritten destination. Rollback was putting the encrypted `.locked` file back beside the restored original.
 - The Linux exec verdict record again names `platform`, which the privileged fanotify test reads.
 - Tests on this consolidation VM (Linux): Python 657, OK, 8 skipped in the default discover run; the same fanotify module as root: 10 tests, OK. Rust on Linux: 30 passed (conformance 7, guard 11, guard_content 8, guard_identity 4); `place` tests need Windows absolute paths; `service_config` and `suspend` compile to 0 tests off Windows. CI still runs `cargo test` on Windows.
+- CI follow-up: the two Linux exec-hook tests skip on Windows, where `os.pread` does not exist. The shared-hash test copies the Python interpreter, because a renamed `sleep` exits at once on uutils coreutils.
 
 ## 0.10.11 - 2026-11-11
 Merged `claude/review-batch-2-3` onto `cursor/assurance-slices-0dae`. This is not a shippable endpoint.
