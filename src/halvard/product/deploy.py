@@ -11,8 +11,20 @@ from urllib.parse import urlparse
 
 from halvard import __version__
 
+COMPANY = "Alpha Web Innovations Pvt. Ltd."
+COMPANY_WEB = "https://www.alphawebin.com"
+COMPANY_EMAIL = "gm@alphawebin.com"
+
 DEPLOYMENTS = ("standalone", "onsite_server", "join_onsite", "join_cloud")
 KINDS = ("pc", "server")
+
+DEFAULT_REPORTS = {
+    "daily": True, "weekly": True, "monthly": True,
+    "webhook": "", "webhook_header": "Authorization", "webhook_secret": "",
+    "mail_to": "", "mail_from": "",
+    "smtp_host": "", "smtp_port": 587, "smtp_tls": "starttls",
+    "smtp_user": "", "smtp_password": "",
+}
 
 LABELS = {
     "standalone": "Standalone on this computer",
@@ -79,10 +91,7 @@ class ProductConfig:
     device_id: str = ""
     device_name: str = ""
     install_service: bool = False
-    reports: dict = field(default_factory=lambda: {
-        "daily": True, "weekly": True, "monthly": True,
-        "webhook": "", "mail_to": "", "smtp_host": "", "smtp_port": 587, "mail_from": "",
-    })
+    reports: dict = field(default_factory=lambda: dict(DEFAULT_REPORTS))
 
     def save(self, path) -> None:
         path = Path(path)
@@ -93,7 +102,9 @@ class ProductConfig:
     def load(path) -> "ProductConfig":
         raw = json.loads(Path(path).read_text(encoding="utf-8"))
         known = set(ProductConfig.__dataclass_fields__)
-        return ProductConfig(**{k: v for k, v in raw.items() if k in known})
+        cfg = ProductConfig(**{k: v for k, v in raw.items() if k in known})
+        cfg.reports = merge_reports(cfg.reports)
+        return cfg
 
     @property
     def runs_console(self) -> bool:
@@ -104,6 +115,21 @@ class ProductConfig:
         if not self.runs_console:
             return self.console_url
         return f"http://127.0.0.1:{int(self.listen_port)}/"
+
+
+def merge_reports(raw) -> dict:
+    merged = dict(DEFAULT_REPORTS)
+    if isinstance(raw, dict):
+        merged.update(raw)
+    try:
+        merged["smtp_port"] = int(merged.get("smtp_port") or 587)
+    except (TypeError, ValueError):
+        merged["smtp_port"] = 587
+    tls = str(merged.get("smtp_tls") or "starttls").strip().lower()
+    merged["smtp_tls"] = tls if tls in ("starttls", "tls", "none") else "starttls"
+    header = str(merged.get("webhook_header") or "Authorization").strip() or "Authorization"
+    merged["webhook_header"] = header[:80]
+    return merged
 
 
 def _check_url(url: str) -> str:

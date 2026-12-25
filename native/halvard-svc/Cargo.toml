@@ -1,8 +1,8 @@
 [package]
 name = "halvard-svc"
-version = "0.11.0"
+version = "0.12.0"
 edition = "2021"
-description = "Halvard native Windows service, Stage A prototype (tripwires first). See docs/25-windows-client-plan.md"
+description = "Halvard native Windows service, Stage A (tripwires first). Release builds use x86_64-pc-windows-msvc. See docs/25-windows-client-plan.md"
 
 [dependencies]
 serde_json = "1"

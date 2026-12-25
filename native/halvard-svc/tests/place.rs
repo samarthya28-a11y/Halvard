@@ -1,4 +1,6 @@
 //! Tripwire placement safety. Uses real folders under the user's temp directory (no elevation needed) and a real NTFS junction.
+//! These checks need Windows absolute paths, so they compile only on Windows. Linux `cargo test` stays green without them.
+#![cfg(windows)]
 use halvard_svc::place::*;
 use std::path::{Path, PathBuf};
 

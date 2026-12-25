@@ -46,7 +46,7 @@ def _shell(title: str, kicker: str, lede: str, body: str) -> str:
 <h1>{title}</h1><p>{lede}</p></div></div></header>
 <main><p>{kicker} · version {__version__}</p>
 {body}
-<footer>Halvard {__version__}. Prototype build. Not a certification, not a signed release, and not a statement that the product is ready to ship.</footer>
+<footer>Halvard {__version__}. Alpha Web Innovations Pvt. Ltd. Prototype build. Not a certification, not a signed release, and not a statement that the product is ready to ship.</footer>
 </main></body></html>"""
 
 
@@ -176,7 +176,7 @@ footer {{ margin-top: 6mm; color: #5c6b76; font-size: 12px; }}
 <h2>This edition</h2>
 <p class="note">Version {__version__}. On Windows, Halvard Guard is the resident sensor: tripwires and a freeze when a program starts overwriting documents in bulk. Identity, mail, cloud, and the other engines above are in this product and covered by tests. This edition does not yet connect them to a live directory, mailbox, or cloud account. The security whitepaper is the longer account. Read the limits before a pilot.</p>
 <ul class="limits">{limits}</ul>
-<footer>Halvard {__version__}. Product brochure. Prototype build. Not a certification, not a signed release, and not a statement that the product is ready to ship.</footer>
+<footer>Halvard {__version__}. Alpha Web Innovations Pvt. Ltd. Product brochure. Prototype build. Not a certification, not a signed release, and not a statement that the product is ready to ship.</footer>
 </section>
 </body></html>"""
 
@@ -210,9 +210,9 @@ def render_whitepaper() -> str:
 <h2>6. Limits</h2>
 <div class="limit"><ul>{limits}</ul></div>
 <h2>7. What has been tested, and what has not</h2>
-<p>This 0.11.0 tree joins the assurance slices, the review-batch fixes, and the HalvardSetup console. The Python suite and the Rust unit tests are the proof for this consolidation; the exact counts are in CHANGELOG.md. On this product line the owner has watched ETW write, delete, rename, and a bulk burst freeze a fake attacker, and has installed, started, killed, restarted, stopped, and removed the service. MSI smoke and a reboot start were also recorded on the 0.9.9 lab PC. Not yet done: a 30-day soak on the two lab PCs, an MSVC release build, a real licence, code signing, and a Linux CI run of the fanotify lane on GitHub. This whitepaper does not turn those gaps into a pass.</p>
+<p>This 0.12.0 tree is the Standalone Windows Stage A release-candidate line. The Python suite and the Rust unit tests are the proof for this build; the exact counts are in CHANGELOG.md. On this product line the owner has watched ETW write, delete, rename, and a bulk burst freeze a fake attacker, and has installed, started, killed, restarted, stopped, and removed the service. MSI smoke and a reboot start were also recorded on the 0.9.9 lab PC. The console can store SMTP and webhook report settings. The Windows service is built with the MSVC toolchain. The installer carries the Alpha Web Innovations Pvt. Ltd. licence. Not yet done: finishing the 30-day soak on the two lab PCs, and code signing. This whitepaper does not turn those gaps into a pass.</p>
 <h2>8. Still open</h2>
-<p>v1.0 is Standalone Windows Stage A: ETW, tripwires, the console, and automated reports. The Windows kernel minifilter is deferred to v2.0. Still open for a v1.0 release candidate: a console screen for SMTP and webhook report settings, an MSVC release build, a real licence, a 30-day soak on the two lab PCs, and code signing. A legal entity and a trademark search on the name Halvard are still open. None of those are done by installing this EXE.</p>
+<p>v1.0 is Standalone Windows Stage A: ETW, tripwires, the console, and automated reports. The Windows kernel minifilter is deferred to v2.0. Still open before anyone could treat a later build as a finished endpoint: complete the 30-day soak on the two lab PCs, and code signing. A trademark search on the name Halvard is still open. None of those are done by installing this EXE. Halvard is not ready to ship.</p>
 """
     return _shell("Halvard security whitepaper", "Security whitepaper", "How this build is put together, what it will stop, and what it will not claim.", body)
 

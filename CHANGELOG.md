@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.12.0 - 2026-12-25
+Step 2, v1.0 release-candidate line for Standalone Windows Stage A. This is not a shippable endpoint. Code signing and the 30-day soak are still open.
+- Console **Reports / Alert Delivery** form: webhook URL with optional auth header and secret, SMTP host/port/TLS or STARTTLS, username, password, From and To. Settings persist in `halvard.json`. The page masks saved secrets. **Send Test Report** uses the real webhook and mail path and reports validation or connection errors in plain language.
+- `native/halvard-svc`, `tools/build_msi.ps1`, `tools/build_setup.ps1`, and GitHub `rust-windows` build with `x86_64-pc-windows-msvc`. Linux `cargo test` stays on the host toolchain. MinGW and `dlltool` are not required.
+- WiX `license.rtf` is the Alpha Web Innovations Pvt. Ltd. EULA for evaluation, pilot, and licensed standalone Windows use. MSI manufacturer and console footer name the same company.
+- Console Soak Status panel and `python -m halvard.product soak-report --data <dir>` read the guard log, service state, incident counts, recorded false positives, and days elapsed toward the 30-day pilot, and export Markdown and JSON.
+- Still open: finish the 30-day soak on the two lab PCs, and code signing. Stage B minifilter stays deferred to v2.0.
+- Tests on this VM (Linux): Python 667, OK, 8 skipped. Rust on Linux: 30 passed; `place`, `service_config`, and `suspend` compile to 0 tests off Windows. Windows `cargo test` and the MSVC release build run on GitHub `windows-latest`.
+
 ## 0.11.0 - 2026-12-25
 Unified `main` with `reconcile/pr2-and-review` (v0.10.11) and `wip/local-v0.9.9-installer` (`a989567`). This is not a shippable endpoint.
 - Kept the 0.10.11 assurance slices, review-batch classifier/PDF/Office reading, Keeper and audit privacy, Rust trust-by-path and pid reuse, mutation harness, and CI workflows.

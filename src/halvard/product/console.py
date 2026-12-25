@@ -12,7 +12,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 from halvard import __version__
-from halvard.product.deploy import LABELS, LIMITS, MODULES, ProductConfig
+from halvard.product.deploy import COMPANY, COMPANY_EMAIL, COMPANY_WEB, LABELS, LIMITS, MODULES, ProductConfig
 from halvard.product.guardstatus import snapshot
 
 _DEVICE_OK = __import__("re").compile(r"^[A-Za-z0-9._-]{4,64}$")
@@ -94,13 +94,15 @@ section {{ background:#fff; border:1px solid #d5dee3; border-radius:8px; padding
 table {{ width:100%; border-collapse:collapse; }}
 td, th {{ text-align:left; padding:6px 8px; border-bottom:1px solid #e4ebef; font-size:14px; }}
 a {{ color:#0f6e6e; }}
+footer {{ color:#5c6b76; font-size:14px; margin-top:1.5rem; }}
 </style></head><body>
 <header><span>HALVARD</span><h1>Console · {_esc(LABELS.get(cfg.deployment, cfg.deployment))}</h1>
 <p>Version {_esc(__version__)} · {_esc(cfg.device_name)} · {_esc(cfg.kind)}</p></header>
 <main>
 <p class="banner">Prototype build. The guard on this computer is the Windows service. This page is the console. Read the limits below before you rely on either.</p>
 {docs}
-<p><a href="/reports">Daily, weekly, and monthly attack reports</a></p>
+<p><a href="/reports">Daily, weekly, and monthly attack reports</a> · <a href="/reports/settings">Reports / Alert Delivery</a> · <a href="/soak">Soak status</a></p>
+{_soak_panel(cfg)}
 <section><h2>This computer</h2>
 <p>Deployment: {_esc(LABELS.get(cfg.deployment, cfg.deployment))}. Tenant: {_esc(cfg.tenant)}.</p>
 <p>Guard log readable: {guard.get('log_readable')}. Alerts recorded: {guard.get('alerts')}. Tripwire entries: {guard.get('tripwires', {}).get('placed')}.</p>
@@ -109,6 +111,8 @@ a {{ color:#0f6e6e; }}
 <table><tr><th>Name</th><th>Kind</th><th>Deployment</th><th>Last note</th></tr>{rows}</table></section>
 <section><h2>Modules in this product</h2><ul>{modules}</ul></section>
 <section><h2>Limits of this build</h2><ul>{limits}</ul></section>
+<footer><p>{_esc(COMPANY)} · <a href="{_esc(COMPANY_WEB)}">{_esc(COMPANY_WEB)}</a> · {_esc(COMPANY_EMAIL)}</p>
+<p>Prototype build. Not a certification, not a signed release, and not a statement that the product is ready to ship.</p></footer>
 </main></body></html>"""
     return html.encode("utf-8")
 
@@ -186,6 +190,27 @@ class _Handler(BaseHTTPRequestHandler):
         if path == "/reports":
             self._send(200, _reports_page(self.server.cfg), "text/html; charset=utf-8")
             return
+        if path == "/reports/settings":
+            self._send(200, _settings_page(self.server.cfg), "text/html; charset=utf-8")
+            return
+        if path == "/api/v1/reports/settings":
+            from halvard.product.reports import public_reports
+            self._json(200, public_reports(self.server.cfg.reports))
+            return
+        if path == "/soak":
+            self._send(200, _soak_page(self.server.cfg, self.server.guard_log), "text/html; charset=utf-8")
+            return
+        if path == "/soak/export.md":
+            from halvard.product.soak import export
+            report = export(Path(self.server.cfg.data_dir), log_path=self.server.guard_log)
+            body = Path(report["markdown_file"]).read_bytes()
+            self._send(200, body, "text/markdown; charset=utf-8")
+            return
+        if path == "/soak/export.json":
+            from halvard.product.soak import export
+            report = export(Path(self.server.cfg.data_dir), log_path=self.server.guard_log)
+            self._json(200, {k: v for k, v in report.items() if k not in ("json_file",)})
+            return
         docs_ready = (self.server.docs_dir / "Halvard-Brochure.html").is_file()
         guard = snapshot(self.server.guard_log, self.server.tripwire_path)
         self._send(200, _page(self.server.cfg, self.server.state.public_devices(), guard, docs_ready), "text/html; charset=utf-8")
@@ -205,7 +230,27 @@ class _Handler(BaseHTTPRequestHandler):
                 self.send_header("Location", "/")
                 self.end_headers()
                 return
+            if path in ("/reports/settings", "/reports/test", "/soak/false-positive",
+                        "/api/v1/reports/settings", "/api/v1/reports/test") and not self._admin_ok():
+                self._send(401, _login_page(), "text/html; charset=utf-8")
+                return
+            ctype = (self.headers.get("Content-Type") or "").split(";")[0].strip().lower()
+            if path in ("/reports/settings", "/reports/test", "/soak/false-positive") and ctype != "application/json":
+                n = int(self.headers.get("Content-Length") or 0)
+                form = {k: (v[0] if v else "") for k, v in parse_qs(self.rfile.read(n).decode("utf-8")).items()}
+                self._handle_form(path, form)
+                return
             data = self._read_json()
+            if path == "/api/v1/reports/settings":
+                self._save_reports(data)
+                from halvard.product.reports import public_reports
+                self._json(200, public_reports(self.server.cfg.reports))
+                return
+            if path == "/api/v1/reports/test":
+                from halvard.product.reports import send_test
+                result = send_test(Path(self.server.cfg.data_dir) / "reports", self.server.cfg.reports)
+                self._json(200 if result.get("ok") else 400, result)
+                return
             if path == "/api/v1/enroll":
                 result = self.server.state.enroll(str(data.get("token") or ""), str(data.get("device_id") or ""),
                                                    str(data.get("name") or ""), str(data.get("kind") or ""), str(data.get("deployment") or ""))
@@ -220,6 +265,53 @@ class _Handler(BaseHTTPRequestHandler):
             return
         except (ValueError, json.JSONDecodeError) as e:
             self._json(400, {"error": str(e)})
+            return
+        self._json(404, {"error": "not found"})
+
+    def _reload_cfg(self):
+        path = Path(self.server.cfg.data_dir) / "halvard.json"
+        if path.is_file():
+            loaded = ProductConfig.load(path)
+            self.server.cfg.reports = loaded.reports
+
+    def _save_reports(self, form: dict):
+        from halvard.product.reports import apply_report_form
+        self._reload_cfg()
+        updated = apply_report_form(self.server.cfg.reports, form)
+        self.server.cfg.reports.clear()
+        self.server.cfg.reports.update(updated)
+        path = Path(self.server.cfg.data_dir) / "halvard.json"
+        if path.is_file():
+            stored = ProductConfig.load(path)
+            stored.reports = self.server.cfg.reports
+            stored.save(path)
+        else:
+            self.server.cfg.save(path)
+
+    def _handle_form(self, path: str, form: dict):
+        from halvard.product.reports import send_test
+        from halvard.product.soak import record_false_positive
+        if path == "/reports/settings":
+            try:
+                self._save_reports(form)
+            except ValueError as e:
+                self._send(400, _settings_page(self.server.cfg, message=str(e)), "text/html; charset=utf-8")
+                return
+            self._send(200, _settings_page(self.server.cfg, message="Report delivery settings saved."), "text/html; charset=utf-8")
+            return
+        if path == "/reports/test":
+            if form:
+                try:
+                    self._save_reports(form)
+                except ValueError as e:
+                    self._send(400, _settings_page(self.server.cfg, message=str(e)), "text/html; charset=utf-8")
+                    return
+            result = send_test(Path(self.server.cfg.data_dir) / "reports", self.server.cfg.reports)
+            self._send(200 if result.get("ok") else 400, _settings_page(self.server.cfg, message=result.get("message") or ""), "text/html; charset=utf-8")
+            return
+        if path == "/soak/false-positive":
+            record_false_positive(Path(self.server.cfg.data_dir), str(form.get("note") or ""), str(form.get("process") or ""))
+            self._send(200, _soak_page(self.server.cfg, self.server.guard_log, message="False positive recorded."), "text/html; charset=utf-8")
             return
         self._json(404, {"error": "not found"})
 
@@ -251,10 +343,112 @@ def _reports_page(cfg) -> bytes:
     html = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Halvard attack reports</title>
 <style>body{{margin:0;font:16px/1.45 Segoe UI,sans-serif;background:#f4f7f8;color:#14202b}} header{{background:#071426;color:#e8fffb;padding:22px 28px}} main{{max-width:880px;margin:0 auto;padding:22px}} a{{color:#0f6e6e}}</style>
 </head><body><header><h1>Attack reports</h1></header><main>
-<p><a href="/">Console</a></p>
+<p><a href="/">Console</a> · <a href="/reports/settings">Reports / Alert Delivery</a></p>
 <p>{_esc(share)}</p>
 {live}
 <h2>Saved reports</h2><ul>{rows}</ul>
+<footer><p>{_esc(COMPANY)}</p></footer>
+</main></body></html>"""
+    return html.encode("utf-8")
+
+
+def _settings_page(cfg, message: str = "") -> bytes:
+    from halvard.product.reports import public_reports
+    shown = public_reports(cfg.reports)
+    note = f"<p class='banner'>{_esc(message)}</p>" if message else ""
+    password_hint = "A password is saved. Leave the box blank to keep it." if shown.get("smtp_password_set") else "No password is saved."
+    secret_hint = "A webhook secret is saved. Leave the box blank to keep it." if shown.get("webhook_secret_set") else "No webhook secret is saved."
+    tls = shown.get("smtp_tls") or "starttls"
+    def opt(value, label):
+        selected = " selected" if tls == value else ""
+        return f"<option value='{value}'{selected}>{label}</option>"
+    html = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Reports / Alert Delivery</title>
+<style>
+body{{margin:0;font:16px/1.45 Segoe UI,sans-serif;background:#f4f7f8;color:#14202b}}
+header{{background:#071426;color:#e8fffb;padding:22px 28px}}
+main{{max-width:880px;margin:0 auto;padding:22px}}
+section{{background:#fff;border:1px solid #d5dee3;border-radius:8px;padding:16px 18px;margin:14px 0}}
+label{{display:block;margin:10px 0 4px}}
+input,select{{width:100%;max-width:36rem;padding:6px 8px}}
+.banner{{background:#fff8eb;border-left:4px solid #ff9f1c;padding:12px 14px}}
+a{{color:#0f6e6e}}
+button{{margin:8px 8px 0 0;padding:8px 12px}}
+</style></head><body>
+<header><h1>Reports / Alert Delivery</h1></header><main>
+<p><a href="/">Console</a> · <a href="/reports">Attack reports</a></p>
+<p>Save webhook and mail settings here. You do not need to edit halvard.json. Passwords stay masked on this page and are not written to the console log.</p>
+{note}
+<form method="post" action="/reports/settings">
+<section><h2>Webhook</h2>
+<label>Webhook URL<input name="webhook" value="{_esc(shown.get('webhook'))}" placeholder="https://hooks.example/halvard"></label>
+<label>Auth header name<input name="webhook_header" value="{_esc(shown.get('webhook_header') or 'Authorization')}"></label>
+<label>Auth secret<input name="webhook_secret" type="password" value="" autocomplete="new-password" placeholder="{_esc('saved' if shown.get('webhook_secret_set') else '')}"></label>
+<p>{_esc(secret_hint)}</p>
+</section>
+<section><h2>Mail (SMTP)</h2>
+<label>SMTP host<input name="smtp_host" value="{_esc(shown.get('smtp_host'))}"></label>
+<label>SMTP port<input name="smtp_port" value="{_esc(shown.get('smtp_port'))}"></label>
+<label>Security<select name="smtp_tls">{opt('starttls','STARTTLS')}{opt('tls','TLS')}{opt('none','None')}</select></label>
+<label>Username<input name="smtp_user" value="{_esc(shown.get('smtp_user'))}"></label>
+<label>Password<input name="smtp_password" type="password" value="" autocomplete="new-password" placeholder="{_esc('saved' if shown.get('smtp_password_set') else '')}"></label>
+<p>{_esc(password_hint)}</p>
+<label>From address<input name="mail_from" value="{_esc(shown.get('mail_from'))}"></label>
+<label>To address<input name="mail_to" value="{_esc(shown.get('mail_to'))}"></label>
+</section>
+<p><button type="submit">Save settings</button></p>
+</form>
+<form method="post" action="/reports/test">
+<p><button type="submit">Send Test Report</button></p>
+</form>
+<footer><p>{_esc(COMPANY)} · {_esc(COMPANY_EMAIL)}</p></footer>
+</main></body></html>"""
+    return html.encode("utf-8")
+
+
+def _soak_panel(cfg) -> str:
+    from halvard.product.soak import collect
+    try:
+        report = collect(Path(cfg.data_dir), start_if_needed=True)
+    except OSError:
+        return "<section><h2>Soak status</h2><p>The soak folder could not be read.</p></section>"
+    svc = (report.get("service") or {}).get("state")
+    return (
+        "<section><h2>Soak status</h2>"
+        f"<p>Day {report['days_elapsed']} of {report['pilot_days']}. "
+        f"Incidents: {report['incidents']}. False positives: {report['false_positives']}. "
+        f"Service: {_esc(svc)}.</p>"
+        "<p><a href='/soak'>Open soak status</a> · <a href='/soak/export.md'>Export Markdown</a> · "
+        "<a href='/soak/export.json'>Export JSON</a></p></section>"
+    )
+
+
+def _soak_page(cfg, guard_log, message: str = "") -> bytes:
+    from halvard.product.soak import collect
+    report = collect(Path(cfg.data_dir), log_path=guard_log, start_if_needed=True)
+    note = f"<p class='banner'>{_esc(message)}</p>" if message else ""
+    svc = report.get("service") or {}
+    html = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Halvard soak status</title>
+<style>body{{margin:0;font:16px/1.45 Segoe UI,sans-serif;background:#f4f7f8;color:#14202b}} header{{background:#071426;color:#e8fffb;padding:22px 28px}} main{{max-width:880px;margin:0 auto;padding:22px}} section{{background:#fff;border:1px solid #d5dee3;border-radius:8px;padding:16px 18px;margin:14px 0}} .banner{{background:#fff8eb;border-left:4px solid #ff9f1c;padding:12px 14px}} a{{color:#0f6e6e}}</style>
+</head><body><header><h1>30-day soak status</h1></header><main>
+<p><a href="/">Console</a></p>
+{note}
+<section>
+<p>Started: {_esc(report.get('started_at'))}</p>
+<p>Days elapsed: {_esc(report.get('days_elapsed'))} of {_esc(report.get('pilot_days'))}. Days remaining: {_esc(report.get('days_remaining'))}.</p>
+<p>Incidents: {_esc(report.get('incidents'))}. Stopped: {_esc(report.get('stopped'))}. Seen and not stopped: {_esc(report.get('not_stopped'))}.</p>
+<p>False positives: {_esc(report.get('false_positives'))}.</p>
+<p>Service: {_esc(svc.get('state'))}. Uptime seconds: {_esc(svc.get('uptime_seconds'))}.</p>
+<p>Guard log readable: {_esc(report.get('guard_log_readable'))}.</p>
+<p><a href="/soak/export.md">Export Markdown</a> · <a href="/soak/export.json">Export JSON</a></p>
+</section>
+<section><h2>Record a false positive</h2>
+<form method="post" action="/soak/false-positive">
+<label>Program<br><input name="process"></label><br>
+<label>Note<br><input name="note" size="60"></label>
+<p><button type="submit">Record false positive</button></p>
+</form></section>
+<p>This panel tracks the lab soak. It does not mean Halvard is ready to ship.</p>
+<footer><p>{_esc(COMPANY)}</p></footer>
 </main></body></html>"""
     return html.encode("utf-8")
 

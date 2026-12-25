@@ -34,16 +34,34 @@ jobs:
         run: python -W ignore -m unittest discover -s tests
         env: { PYTHONIOENCODING: utf-8 }
 
+  rust-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Rust tests on Linux (Windows-only modules compile out)
+        run: cargo test
+        working-directory: native/halvard-svc
+
   rust-windows:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+      - name: Confirm the MSVC host toolchain
+        shell: pwsh
+        run: |
+          rustc -vV
+          $hostLine = (rustc -vV | Select-String '^host:').ToString()
+          if ($hostLine -notmatch 'x86_64-pc-windows-msvc') { throw "expected MSVC host, got $hostLine" }
+          if (Get-Command dlltool -ErrorAction SilentlyContinue) { Write-Host "dlltool is present but must not be required" }
       - name: Rust tests (conformance with the Python reference fixtures, detector, guard, placement, service config)
-        run: cargo test
+        run: cargo test --target x86_64-pc-windows-msvc
         working-directory: native/halvard-svc
       - name: Release build and size
         run: |
-          cargo build --release
-          (Get-Item target\release\halvard-svc.exe).Length / 1MB
+          cargo build --release --target x86_64-pc-windows-msvc
+          (Get-Item target\x86_64-pc-windows-msvc\release\halvard-svc.exe).Length / 1MB
         working-directory: native/halvard-svc

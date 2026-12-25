@@ -38,6 +38,10 @@ def _setup_parser() -> argparse.ArgumentParser:
     r = sub.add_parser("report")
     r.add_argument("--data", required=True)
     r.add_argument("--period", default="daily", choices=("daily", "weekly", "monthly"))
+    srep = sub.add_parser("soak-report")
+    srep.add_argument("--data", required=True)
+    srep.add_argument("--log", default="")
+    srep.add_argument("--format", default="both", choices=("json", "markdown", "both"))
     return p
 
 
@@ -58,12 +62,14 @@ def main(argv=None) -> int:
             return _console(args.data, open_browser=args.open)
         if args.command == "report":
             return _report(args.data, args.period)
+        if args.command == "soak-report":
+            return _soak_report(args.data, args.log, args.format)
         if args.command == "setup":
             return _silent(args) if args.silent else _wizard_or_silent(args)
     except SetupError as e:
         print(str(e), file=sys.stderr)
         return 2
-    print("Use: setup, console, uninstall, documents", file=sys.stderr)
+    print("Use: setup, console, uninstall, documents, report, soak-report", file=sys.stderr)
     return 2
 
 
@@ -121,7 +127,12 @@ def _start_reports(cfg) -> None:
             except OSError:
                 text = ""
             try:
-                tick(Path(cfg.data_dir), text, datetime.now(timezone.utc), cfg.reports)
+                live = cfg
+                cfg_path = Path(cfg.data_dir) / "halvard.json"
+                if cfg_path.is_file():
+                    from halvard.product.deploy import ProductConfig
+                    live = ProductConfig.load(cfg_path)
+                tick(Path(cfg.data_dir), text, datetime.now(timezone.utc), live.reports)
             except Exception:
                 pass
             time.sleep(60)
@@ -145,6 +156,22 @@ def _report(data: str, period: str) -> int:
     report = current_report(alerts, period, now)
     result = share(report, Path(cfg.data_dir) / "reports", cfg.reports)
     print(json.dumps({"report": report, "shared": result}, indent=2))
+    return 0
+
+
+def _soak_report(data: str, log: str = "", fmt: str = "both") -> int:
+    from halvard.product.soak import default_log, export, render_markdown
+    log_path = Path(log) if log else default_log()
+    report = export(Path(data), log_path=log_path)
+    if fmt == "json":
+        print(json.dumps({k: v for k, v in report.items() if k not in ("markdown_file",)}, indent=2))
+    elif fmt == "markdown":
+        print(render_markdown(report))
+        print("Wrote " + report["markdown_file"])
+    else:
+        print(render_markdown(report))
+        print("Wrote " + report["markdown_file"])
+        print("Wrote " + report["json_file"])
     return 0
 
 
