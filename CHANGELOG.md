@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.12.2 - 2026-12-25
+Console brand polish after the Sentinel Monolith rollout. This is not a shippable endpoint. Code signing and the 30-day soak are still open.
+- Console pages now include a viewport meta tag, keep the header mark at a fixed size on a narrow screen, use the same `HALVARD · CORPORATE ASSURANCE` kicker on every page, and stack report-delivery labels above their inputs.
+
 ## 0.12.1 - 2026-12-25
 Brand lock and unsigned Windows lab-soak RC packaging. This is not a shippable endpoint. Code signing and the 30-day soak are still open.
 - Official mark is **Concept 2 — Sentinel Monolith**: Ice Cyan / Brushed Platinum hexagonal shield, geometric H, Obsidian Navy `#0A101D`. Tracked logo files in `assets/logo/` now use that mark, including `halvard-logo-light.svg` for white pages. `tools/make_brand_art.py` regenerates the vectors and rasters; `tools/make_installer_art.ps1` rebuilds `native/installer/art` (`halvard.ico` 16–256 px, 24-bit `banner.bmp` 493×58, `dialog.bmp` 493×312, and previews).

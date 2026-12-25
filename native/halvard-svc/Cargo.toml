@@ -1,6 +1,6 @@
 [package]
 name = "halvard-svc"
-version = "0.12.1"
+version = "0.12.2"
 edition = "2021"
 description = "Halvard native Windows service, Stage A (tripwires first). Release builds use x86_64-pc-windows-msvc. See docs/25-windows-client-plan.md"
 
