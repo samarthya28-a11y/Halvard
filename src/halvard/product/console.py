@@ -14,8 +14,58 @@ from urllib.parse import parse_qs, urlparse
 from halvard import __version__
 from halvard.product.deploy import COMPANY, COMPANY_EMAIL, COMPANY_WEB, LABELS, LIMITS, MODULES, ProductConfig
 from halvard.product.guardstatus import snapshot
+from halvard.product.install import repo_root
 
 _DEVICE_OK = __import__("re").compile(r"^[A-Za-z0-9._-]{4,64}$")
+_MARK = repo_root() / "assets" / "logo" / "halvard-mark-v2.svg"
+_MARK_FALLBACK = '''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="t">
+  <title id="t">Halvard Sentinel Monolith</title>
+  <polygon fill="#0EA5E9" points="248,28 76,128 76,232 100,256 76,280 76,384 248,484 248,448 112,368 112,280 128,256 112,232 112,144 248,64"/>
+  <polygon fill="#CBD5E1" points="264,28 436,128 436,232 412,256 436,280 436,384 264,484 264,448 400,368 400,280 384,256 400,232 400,144 264,64"/>
+  <rect x="172" y="156" width="48" height="200" fill="#0EA5E9"/>
+  <rect x="292" y="156" width="48" height="200" fill="#E2E8F0"/>
+  <polygon fill="#0EA5E9" points="220,232 340,232 220,280"/>
+  <polygon fill="#E2E8F0" points="340,232 340,280 220,280"/>
+</svg>'''
+_BRAND_CSS = """
+body { margin:0; font:16px/1.45 "Segoe UI", sans-serif; background:#f8fafc; color:#0F172A; }
+header { background:#0A101D; color:#FFFFFF; padding:18px 28px; }
+header .brand { display:flex; align-items:center; gap:12px; }
+header .brand svg { display:block; }
+header span, header .kicker { color:#0EA5E9; letter-spacing:.12em; font-size:13px; }
+header h1 { margin:6px 0 0; font-size:26px; }
+main { max-width:920px; margin:0 auto; padding:22px; }
+.banner { background:#f0f9ff; border-left:4px solid #0EA5E9; padding:12px 14px; }
+section { background:#fff; border:1px solid #d5dee3; border-radius:8px; padding:16px 18px; margin:14px 0; }
+table { width:100%; border-collapse:collapse; }
+td, th { text-align:left; padding:6px 8px; border-bottom:1px solid #e4ebef; font-size:14px; }
+a { color:#0284C7; }
+footer { color:#64748B; font-size:14px; margin-top:1.5rem; }
+label { display:block; margin:10px 0 4px; }
+input, select { width:100%; max-width:36rem; padding:6px 8px; }
+button { margin:8px 8px 0 0; padding:8px 12px; }
+"""
+
+
+def _mark_svg(px: int = 36) -> str:
+    try:
+        raw = _MARK.read_text(encoding="utf-8")
+    except OSError:
+        raw = _MARK_FALLBACK
+    return raw.replace("<svg ", f'<svg class="logo" width="{px}" height="{px}" ', 1)
+
+
+def _favicon() -> str:
+    svg = _mark_svg(32).replace("#", "%23").replace('"', "'").replace("\n", "")
+    return f'<link rel="icon" href="data:image/svg+xml,{svg}">' if svg else ""
+
+
+def _brand_header(title: str, kicker: str = "HALVARD") -> str:
+    return (
+        f'<header><div class="brand">{_mark_svg(40)}<div>'
+        f'<span class="kicker">{kicker}</span><h1>{title}</h1>'
+        f"</div></div></header>"
+    )
 
 
 class ConsoleState:
@@ -84,20 +134,13 @@ def _page(cfg: ProductConfig, devices: list, guard: dict, docs_ready: bool) -> b
         docs = '<p><a href="/docs/brochure">Brochure</a> · <a href="/docs/whitepaper">Security whitepaper</a></p>'
     html = f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>Halvard console</title>
-<style>
-body {{ margin:0; font:16px/1.45 "Segoe UI", sans-serif; background:#f4f7f8; color:#14202b; }}
-header {{ background:#071426; color:#e8fffb; padding:22px 28px; }}
-header span {{ color:#5eead4; letter-spacing:.12em; font-size:13px; }}
-main {{ max-width:920px; margin:0 auto; padding:22px; }}
-.banner {{ background:#fff8eb; border-left:4px solid #ff9f1c; padding:12px 14px; }}
-section {{ background:#fff; border:1px solid #d5dee3; border-radius:8px; padding:16px 18px; margin:14px 0; }}
-table {{ width:100%; border-collapse:collapse; }}
-td, th {{ text-align:left; padding:6px 8px; border-bottom:1px solid #e4ebef; font-size:14px; }}
-a {{ color:#0f6e6e; }}
-footer {{ color:#5c6b76; font-size:14px; margin-top:1.5rem; }}
-</style></head><body>
-<header><span>HALVARD</span><h1>Console · {_esc(LABELS.get(cfg.deployment, cfg.deployment))}</h1>
-<p>Version {_esc(__version__)} · {_esc(cfg.device_name)} · {_esc(cfg.kind)}</p></header>
+{_favicon()}
+<style>{_BRAND_CSS}</style></head><body>
+<header><div class="brand">{_mark_svg(44)}<div>
+<span>HALVARD · CORPORATE ASSURANCE</span>
+<h1>Console · {_esc(LABELS.get(cfg.deployment, cfg.deployment))}</h1>
+<p>Version {_esc(__version__)} · {_esc(cfg.device_name)} · {_esc(cfg.kind)}</p>
+</div></div></header>
 <main>
 <p class="banner">Prototype build. The guard on this computer is the Windows service. This page is the console. Read the limits below before you rely on either.</p>
 {docs}
@@ -341,8 +384,9 @@ def _reports_page(cfg) -> bytes:
     if not mail and not hook:
         share = "No mail address and no webhook are configured, so finished reports stay on this computer."
     html = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Halvard attack reports</title>
-<style>body{{margin:0;font:16px/1.45 Segoe UI,sans-serif;background:#f4f7f8;color:#14202b}} header{{background:#071426;color:#e8fffb;padding:22px 28px}} main{{max-width:880px;margin:0 auto;padding:22px}} a{{color:#0f6e6e}}</style>
-</head><body><header><h1>Attack reports</h1></header><main>
+{_favicon()}
+<style>{_BRAND_CSS}</style>
+</head><body>{_brand_header("Attack reports")}<main>
 <p><a href="/">Console</a> · <a href="/reports/settings">Reports / Alert Delivery</a></p>
 <p>{_esc(share)}</p>
 {live}
@@ -363,18 +407,9 @@ def _settings_page(cfg, message: str = "") -> bytes:
         selected = " selected" if tls == value else ""
         return f"<option value='{value}'{selected}>{label}</option>"
     html = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Reports / Alert Delivery</title>
-<style>
-body{{margin:0;font:16px/1.45 Segoe UI,sans-serif;background:#f4f7f8;color:#14202b}}
-header{{background:#071426;color:#e8fffb;padding:22px 28px}}
-main{{max-width:880px;margin:0 auto;padding:22px}}
-section{{background:#fff;border:1px solid #d5dee3;border-radius:8px;padding:16px 18px;margin:14px 0}}
-label{{display:block;margin:10px 0 4px}}
-input,select{{width:100%;max-width:36rem;padding:6px 8px}}
-.banner{{background:#fff8eb;border-left:4px solid #ff9f1c;padding:12px 14px}}
-a{{color:#0f6e6e}}
-button{{margin:8px 8px 0 0;padding:8px 12px}}
-</style></head><body>
-<header><h1>Reports / Alert Delivery</h1></header><main>
+{_favicon()}
+<style>{_BRAND_CSS}</style></head><body>
+{_brand_header("Reports / Alert Delivery")}<main>
 <p><a href="/">Console</a> · <a href="/reports">Attack reports</a></p>
 <p>Save webhook and mail settings here. You do not need to edit halvard.json. Passwords stay masked on this page and are not written to the console log.</p>
 {note}
@@ -428,8 +463,9 @@ def _soak_page(cfg, guard_log, message: str = "") -> bytes:
     note = f"<p class='banner'>{_esc(message)}</p>" if message else ""
     svc = report.get("service") or {}
     html = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Halvard soak status</title>
-<style>body{{margin:0;font:16px/1.45 Segoe UI,sans-serif;background:#f4f7f8;color:#14202b}} header{{background:#071426;color:#e8fffb;padding:22px 28px}} main{{max-width:880px;margin:0 auto;padding:22px}} section{{background:#fff;border:1px solid #d5dee3;border-radius:8px;padding:16px 18px;margin:14px 0}} .banner{{background:#fff8eb;border-left:4px solid #ff9f1c;padding:12px 14px}} a{{color:#0f6e6e}}</style>
-</head><body><header><h1>30-day soak status</h1></header><main>
+{_favicon()}
+<style>{_BRAND_CSS}</style>
+</head><body>{_brand_header("30-day soak status")}<main>
 <p><a href="/">Console</a></p>
 {note}
 <section>
@@ -455,11 +491,14 @@ def _soak_page(cfg, guard_log, message: str = "") -> bytes:
 
 def _login_page(message: str = "") -> bytes:
     note = f"<p>{_esc(message)}</p>" if message else ""
-    return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Halvard console</title></head>
-<body style="font:16px Segoe UI,sans-serif;background:#071426;color:#e8fffb;padding:40px">
-<h1>Halvard console</h1>{note}
+    return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Halvard console</title>
+{_favicon()}
+<style>{_BRAND_CSS} body {{ background:#0A101D; color:#FFFFFF; }} main {{ padding-top:48px; }}</style></head>
+<body><main><div class="brand">{_mark_svg(56)}<div>
+<span class="kicker">HALVARD · CORPORATE ASSURANCE</span>
+<h1>Halvard console</h1></div></div>{note}
 <form method="post" action="/login"><label>Admin token<br><input name="token" type="password" autofocus></label>
-<p><button type="submit">Open console</button></p></form></body></html>""".encode("utf-8")
+<p><button type="submit">Open console</button></p></form></main></body></html>""".encode("utf-8")
 
 
 def serve_in_thread(cfg: ProductConfig, docs_dir: Path, guard_log: Path | None = None, tripwire_path: Path | None = None) -> ConsoleServer:

@@ -5,30 +5,31 @@ from pathlib import Path
 
 from halvard import __version__
 from halvard.product.deploy import LABELS, LIMITS, MODULES, SUMMARIES
+from halvard.product.install import repo_root
 
-_MARK = Path(__file__).resolve().parents[3] / "assets" / "logo" / "halvard-mark-v2.svg"
+_LOGO = repo_root() / "assets" / "logo"
+_MARK = _LOGO / "halvard-mark-v2.svg"
+_MARK_LIGHT = _LOGO / "halvard-mark-light.svg"
 
 
-def _logo(instance: str, px: int) -> str:
-    """The gold blade-shield, with unique gradient ids so several marks can sit on one page."""
-    raw = _MARK.read_text(encoding="utf-8")
+def _logo(instance: str, px: int, variant: str = "dark") -> str:
+    """The Sentinel Monolith mark, with a unique title id so several marks can sit on one page."""
+    raw = (_MARK_LIGHT if variant == "light" else _MARK).read_text(encoding="utf-8")
     raw = raw.replace('aria-labelledby="t"', f'aria-labelledby="t-{instance}"')
-    for token in ("goldH", "gold", "glow", "t"):
-        raw = raw.replace(f'id="{token}"', f'id="{token}-{instance}"')
-        raw = raw.replace(f"url(#{token})", f"url(#{token}-{instance})")
+    raw = raw.replace('id="t"', f'id="t-{instance}"')
     return raw.replace("<svg ", f'<svg class="logo" width="{px}" height="{px}" ', 1)
 
 CSS = """
-body { margin:0; color:#14202b; background:#f7fafb; font:17px/1.5 "Segoe UI", "Helvetica Neue", sans-serif; }
-header { background:#071426; color:#e8fffb; padding:28px 8vw 24px; }
+body { margin:0; color:#0F172A; background:#f8fafc; font:17px/1.5 "Segoe UI", "Helvetica Neue", sans-serif; }
+header { background:#0A101D; color:#FFFFFF; padding:28px 8vw 24px; }
 header .brandline { display:flex; gap:16px; align-items:center; }
-header .mark { color:#5eead4; letter-spacing:.18em; font-size:13px; }
+header .mark { color:#0EA5E9; letter-spacing:.18em; font-size:13px; }
 h1 { font-weight:650; letter-spacing:.04em; margin:8px 0; }
-header p { max-width:40rem; color:#d5fff6; }
+header p { max-width:40rem; color:#E2E8F0; }
 main { max-width:46rem; margin:0 auto; padding:28px 20px 64px; }
 h2 { margin-top:2rem; }
 .card, .limit { background:#fff; border:1px solid #d5dee3; border-radius:10px; padding:14px 16px; margin:10px 0; }
-.limit { border-left:4px solid #ff9f1c; }
+.limit { border-left:4px solid #0EA5E9; }
 table { width:100%; border-collapse:collapse; background:#fff; }
 td, th { text-align:left; vertical-align:top; padding:8px 10px; border-bottom:1px solid #e4ebef; }
 footer { color:#5c6b76; font-size:14px; margin-top:2rem; }
@@ -42,7 +43,7 @@ def _shell(title: str, kicker: str, lede: str, body: str) -> str:
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>{CSS}</style></head><body>
 <header><div class="brandline">{_logo("paper", 84)}<div>
-<div class="mark">HALVARD · CORPORATE ASSURANCE FABRIC</div>
+<div class="mark">HALVARD · CORPORATE ASSURANCE</div>
 <h1>{title}</h1><p>{lede}</p></div></div></header>
 <main><p>{kicker} · version {__version__}</p>
 {body}
@@ -81,32 +82,32 @@ def render_brochure() -> str:
 * {{ box-sizing: border-box; }}
 body {{ margin: 0; color: #14202b; background: #e7eef1; font: 15px/1.45 "Segoe UI", "Helvetica Neue", sans-serif; }}
 .sheet {{ width: 186mm; margin: 0 auto 10mm; background: #fff; }}
-.cover {{ background: #071426; color: #e8fffb; padding: 16mm 14mm 14mm; min-height: 250mm; }}
+.cover {{ background: #0A101D; color: #FFFFFF; padding: 16mm 14mm 14mm; min-height: 250mm; }}
 .brand {{ display: flex; gap: 8mm; align-items: center; }}
-.runhead {{ display: flex; align-items: center; gap: 3mm; color: #0f6e6e; font-size: 12px; letter-spacing: .16em; margin-bottom: 4mm; }}
-.kicker {{ color: #5eead4; letter-spacing: .22em; font-size: 12px; margin: 0; }}
+.runhead {{ display: flex; align-items: center; gap: 3mm; color: #0284C7; font-size: 12px; letter-spacing: .16em; margin-bottom: 4mm; }}
+.kicker {{ color: #0EA5E9; letter-spacing: .22em; font-size: 12px; margin: 0; }}
 .cover h1 {{ font-size: 64px; letter-spacing: .08em; margin: 18mm 0 4mm; font-weight: 700; }}
-.rule {{ width: 42mm; height: 4px; background: #ff9f1c; border: 0; margin: 0 0 8mm; }}
-.tag {{ font-size: 18px; letter-spacing: .14em; color: #5eead4; margin: 0 0 14mm; }}
+.rule {{ width: 42mm; height: 4px; background: #0EA5E9; border: 0; margin: 0 0 8mm; }}
+.tag {{ font-size: 18px; letter-spacing: .14em; color: #0EA5E9; margin: 0 0 14mm; }}
 .lede {{ font-size: 22px; line-height: 1.35; max-width: 34rem; margin: 0; }}
 .cover ul {{ margin: 16mm 0 0; padding: 0; list-style: none; }}
-.cover li {{ border-top: 1px solid rgba(94,234,212,.35); padding: 4mm 0; font-size: 16px; }}
+.cover li {{ border-top: 1px solid rgba(14,165,233,.35); padding: 4mm 0; font-size: 16px; }}
 .page {{ padding: 12mm 0 4mm; page-break-before: always; }}
 h2 {{ font-size: 26px; margin: 0 0 4mm; }}
 .intro {{ font-size: 17px; max-width: 42rem; }}
 .outcomes {{ display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; margin-top: 6mm; }}
 .outcomes article, .feat, .place {{ border: 1px solid #d5dee3; border-radius: 8px; padding: 4mm; background: #fff; }}
-.outcomes strong {{ display: block; color: #0f6e6e; margin-bottom: 1mm; }}
+.outcomes strong {{ display: block; color: #0284C7; margin-bottom: 1mm; }}
 .grid {{ display: grid; grid-template-columns: 1fr 1fr; gap: 3.5mm; }}
-.feat span {{ color: #0f6e6e; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; }}
+.feat span {{ color: #0284C7; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; }}
 .feat h3, .place h3 {{ margin: 1mm 0; font-size: 16px; }}
 .feat p, .place p, td, th {{ font-size: 13px; }}
 .feat p, .place p {{ margin: 0; }}
 table {{ width: 100%; border-collapse: collapse; margin-top: 4mm; }}
-th {{ text-align: left; background: #071426; color: #e8fffb; padding: 2.5mm; }}
+th {{ text-align: left; background: #0A101D; color: #FFFFFF; padding: 2.5mm; }}
 td {{ vertical-align: top; padding: 2.5mm; border-bottom: 1px solid #e4ebef; }}
 .unique {{ display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 3mm; margin: 4mm 0 2mm; }}
-.unique article {{ background: #f4fbfa; border-top: 4px solid #14b8a6; padding: 3mm; }}
+.unique article {{ background: #f0f9ff; border-top: 4px solid #0EA5E9; padding: 3mm; }}
 .unique strong {{ display: block; margin-bottom: 1mm; }}
 .note {{ font-size: 13px; color: #3d4d58; }}
 .limits {{ font-size: 12px; }}
@@ -118,7 +119,7 @@ footer {{ margin-top: 6mm; color: #5c6b76; font-size: 12px; }}
 </style></head><body>
 <section class="sheet cover">
 <div class="brand">{_logo("cover", 156)}<div>
-<p class="kicker">CORPORATE ASSURANCE FABRIC</p>
+<p class="kicker">CORPORATE ASSURANCE</p>
 <h1>HALVARD</h1>
 <hr class="rule">
 <p class="tag">HOLD THE LINE</p>
@@ -132,7 +133,7 @@ footer {{ margin-top: 6mm; color: #5c6b76; font-size: 12px; }}
 </ul>
 </section>
 <section class="sheet page">
-<div class="runhead">{_logo("p2", 28)}<span>HALVARD</span></div>
+<div class="runhead">{_logo("p2", 28, "light")}<span>HALVARD</span></div>
 <h2>The product</h2>
 <p class="intro">Halvard is the assurance fabric for a company that runs on laptops, servers, email, cloud accounts, and people's logins. Endpoint tools stop a process. Halvard is built to stop the harm, limit how far it spreads, restore the work, and leave a record a board, an insurer, or an auditor can use.</p>
 <p class="intro">A company with one IT person and a company with a security team use the same product. The difference is how much of it you turn on, and where the console sits.</p>
@@ -146,13 +147,13 @@ footer {{ margin-top: 6mm; color: #5c6b76; font-size: 12px; }}
 </div>
 </section>
 <section class="sheet page">
-<div class="runhead">{_logo("p3", 28)}<span>HALVARD</span></div>
+<div class="runhead">{_logo("p3", 28, "light")}<span>HALVARD</span></div>
 <h2>Key features</h2>
 <p class="intro">Twelve capabilities, one product. You do not buy a separate tool for the endpoint, the mailbox, the cloud account, the data, and the audit pack.</p>
 <div class="grid">{features}</div>
 </section>
 <section class="sheet page">
-<div class="runhead">{_logo("p4", 28)}<span>HALVARD</span></div>
+<div class="runhead">{_logo("p4", 28, "light")}<span>HALVARD</span></div>
 <h2>What makes Halvard different</h2>
 <p class="intro">CrowdStrike, SentinelOne, and Microsoft Defender are the products buyers compare. Each is strong at something else. Halvard is built for a different job: hold the line on the device, then prove it, on a console you can keep yourself.</p>
 <div class="unique">
@@ -169,7 +170,7 @@ footer {{ margin-top: 6mm; color: #5c6b76; font-size: 12px; }}
 <p class="note">Halvard does not claim CrowdStrike's intelligence library, SentinelOne's shipped rollback, or Defender's place inside a Microsoft licence. The difference is one product that stops, contains, restores, and proves, and that you can run without renting the vendor's operations cloud.</p>
 </section>
 <section class="sheet page">
-<div class="runhead">{_logo("p5", 28)}<span>HALVARD</span></div>
+<div class="runhead">{_logo("p5", 28, "light")}<span>HALVARD</span></div>
 <h2>Where you run it</h2>
 <p class="intro">The same setup, HalvardSetup.exe, asks which placement this computer is. A PC and a server use the same choices.</p>
 <div class="grid">{places}</div>
@@ -210,7 +211,7 @@ def render_whitepaper() -> str:
 <h2>6. Limits</h2>
 <div class="limit"><ul>{limits}</ul></div>
 <h2>7. What has been tested, and what has not</h2>
-<p>This 0.12.0 tree is the Standalone Windows Stage A release-candidate line. The Python suite and the Rust unit tests are the proof for this build; the exact counts are in CHANGELOG.md. On this product line the owner has watched ETW write, delete, rename, and a bulk burst freeze a fake attacker, and has installed, started, killed, restarted, stopped, and removed the service. MSI smoke and a reboot start were also recorded on the 0.9.9 lab PC. The console can store SMTP and webhook report settings. The Windows service is built with the MSVC toolchain. The installer carries the Alpha Web Innovations Pvt. Ltd. licence. Not yet done: finishing the 30-day soak on the two lab PCs, and code signing. This whitepaper does not turn those gaps into a pass.</p>
+<p>This {__version__} tree is the Standalone Windows Stage A release-candidate line. The Python suite and the Rust unit tests are the proof for this build; the exact counts are in CHANGELOG.md. On this product line the owner has watched ETW write, delete, rename, and a bulk burst freeze a fake attacker, and has installed, started, killed, restarted, stopped, and removed the service. MSI smoke and a reboot start were also recorded on the 0.9.9 lab PC. The console can store SMTP and webhook report settings. The Windows service is built with the MSVC toolchain. The installer carries the Alpha Web Innovations Pvt. Ltd. licence. Not yet done: finishing the 30-day soak on the two lab PCs, and code signing. This whitepaper does not turn those gaps into a pass.</p>
 <h2>8. Still open</h2>
 <p>v1.0 is Standalone Windows Stage A: ETW, tripwires, the console, and automated reports. The Windows kernel minifilter is deferred to v2.0. Still open before anyone could treat a later build as a finished endpoint: complete the 30-day soak on the two lab PCs, and code signing. A trademark search on the name Halvard is still open. None of those are done by installing this EXE. Halvard is not ready to ship.</p>
 """

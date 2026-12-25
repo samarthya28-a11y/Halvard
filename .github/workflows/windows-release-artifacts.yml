@@ -1,0 +1,95 @@
+# Unsigned Windows lab-soak RC artifacts: MSI + HalvardSetup.exe.
+# These builds are not ready to ship. Code signing and the 30-day soak are still open.
+name: windows-release-artifacts
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  windows-installers:
+    name: unsigned lab-soak RC (MSI + HalvardSetup.exe)
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+      - name: Confirm the MSVC host toolchain
+        shell: pwsh
+        run: |
+          rustc -vV
+          $hostLine = (rustc -vV | Select-String '^host:').ToString()
+          if ($hostLine -notmatch 'x86_64-pc-windows-msvc') { throw "expected MSVC host, got $hostLine" }
+      - name: Install WiX 5.0.2 and UI/Util extensions
+        shell: pwsh
+        run: |
+          $env:Path = "$env:USERPROFILE\.dotnet\tools;$env:Path"
+          dotnet tool install --global wix --version 5.0.2
+          if ($LASTEXITCODE -ne 0) {
+            dotnet tool update --global wix --version 5.0.2
+            if ($LASTEXITCODE -ne 0) { throw "could not install WiX 5.0.2" }
+          }
+          wix --version
+          wix extension add -g WixToolset.Util.wixext/5.0.2
+          wix extension add -g WixToolset.UI.wixext/5.0.2
+      - name: Build the MSVC release binary
+        shell: pwsh
+        working-directory: native/halvard-svc
+        run: cargo build --release --target x86_64-pc-windows-msvc
+      - name: Build the MSI with Sentinel Monolith art and the AWI EULA
+        shell: pwsh
+        run: powershell -File tools\build_msi.ps1
+      - name: Build HalvardSetup.exe
+        shell: pwsh
+        run: powershell -File tools\build_setup.ps1
+      - name: Smoke the default MSI tripwire folder
+        shell: pwsh
+        run: |
+          $ver = (python -c "import sys; sys.path.insert(0,'src'); import halvard; print(halvard.__version__)").Trim()
+          $msi = "dist\Halvard-$ver.msi"
+          if (-not (Test-Path $msi)) { throw "$msi was not produced" }
+          $log = Join-Path $env:RUNNER_TEMP "halvard-msi-default.log"
+          $p = Start-Process msiexec -ArgumentList "/i `"$msi`" /qn /norestart /l*v `"$log`"" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "default MSI install failed with $($p.ExitCode); see $log" }
+          if (-not (Test-Path "C:\HalvardPilot\!000-budget-draft.xlsx")) { throw "default install did not place tripwires in C:\HalvardPilot" }
+          $svc = sc.exe query HalvardGuard | Out-String
+          if ($svc -notmatch "RUNNING") { throw "HalvardGuard is not running after the default MSI install: $svc" }
+          $u = Start-Process msiexec -ArgumentList "/x `"$msi`" /qn /norestart" -Wait -PassThru
+          if ($u.ExitCode -ne 0) { throw "MSI uninstall failed with $($u.ExitCode)" }
+      - name: Write SHA-256 checksums and the unsigned lab-soak notice
+        shell: pwsh
+        run: |
+          $ver = (python -c "import sys; sys.path.insert(0,'src'); import halvard; print(halvard.__version__)").Trim()
+          $msi = Get-Item "dist\Halvard-$ver.msi"
+          $setup = Get-Item dist\HalvardSetup.exe
+          if (-not $msi) { throw "Halvard-$ver.msi was not produced" }
+          if (-not $setup) { throw "HalvardSetup.exe was not produced" }
+          $lines = foreach ($file in @($msi, $setup)) {
+            $hash = (Get-FileHash $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+            "$hash  $($file.Name)"
+          }
+          $lines | Set-Content -Encoding ascii dist\SHA256SUMS.txt
+          @"
+          Halvard unsigned lab-soak RC artifacts
+          These files are not ready to ship. Code signing and the 30-day soak are still open.
+          MSI: $($msi.Name)
+          Setup: $($setup.Name)
+          "@ | Set-Content -Encoding utf8 dist\UNSIGNED-LAB-SOAK-RC.txt
+          Get-Content dist\SHA256SUMS.txt
+      - name: Upload unsigned lab-soak RC artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: halvard-windows-unsigned-lab-soak-rc
+          if-no-files-found: error
+          path: |
+            dist/Halvard-*.msi
+            dist/HalvardSetup.exe
+            dist/SHA256SUMS.txt
+            dist/UNSIGNED-LAB-SOAK-RC.txt

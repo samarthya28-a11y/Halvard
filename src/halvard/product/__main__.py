@@ -79,9 +79,13 @@ def _wizard_or_silent(args) -> int:
 
 
 def _silent(args) -> int:
+    import os
+    local = os.environ.get("LOCALAPPDATA") or os.path.expanduser("~")
     cfg = compile_setup(
         deployment=args.deployment, kind=args.kind, tenant=args.tenant,
-        install_dir=args.install_dir, data_dir=args.data_dir, console_url=args.console_url,
+        install_dir=args.install_dir or os.path.join(local, "Programs", "Halvard"),
+        data_dir=args.data_dir or os.path.join(local, "Halvard"),
+        console_url=args.console_url,
         listen_port=args.port, guard_dirs=args.protect, install_service=args.service,
         enrollment_token=args.enroll_token,
     )

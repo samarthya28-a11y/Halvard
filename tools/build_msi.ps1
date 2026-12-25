@@ -15,6 +15,7 @@ if (-not (Test-Path $exe)) { $exe = Join-Path $root "native\halvard-svc\target\r
 if (-not (Test-Path $exe)) { throw "halvard-svc.exe was not produced" }
 New-Item -ItemType Directory -Force dist | Out-Null
 $msi = Join-Path $root "dist\halvard-$ver-x64.msi"
+$named = Join-Path $root "dist\Halvard-$ver.msi"
 wix build -arch x64 -ext WixToolset.Util.wixext -ext WixToolset.UI.wixext -bindpath native\installer -d Version=$ver -d ExePath=$exe native\installer\halvard.wxs -o $msi
 if ($LASTEXITCODE -ne 0) { throw "wix build failed" }
 if ($PfxPath) {
@@ -23,4 +24,5 @@ if ($PfxPath) {
   & $st.FullName sign /fd sha256 /tr $TimestampUrl /td sha256 /f $PfxPath /p $env:HALVARD_PFX_PASSWORD $msi
   if ($LASTEXITCODE -ne 0) { throw "signing failed" }
 }
-Get-Item $msi | Select-Object Name, @{n = "MB"; e = { [math]::Round($_.Length / 1MB, 2) } }
+Copy-Item $msi $named -Force
+Get-Item $msi, $named | Select-Object Name, @{n = "MB"; e = { [math]::Round($_.Length / 1MB, 2) } }

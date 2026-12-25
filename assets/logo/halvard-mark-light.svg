@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="t">
+  <title id="t">Halvard Sentinel Monolith</title>
+  <polygon fill="#0EA5E9" points="248,28 76,128 76,232 100,256 76,280 76,384 248,484 248,448 112,368 112,280 128,256 112,232 112,144 248,64"/>
+  <polygon fill="#334155" points="264,28 436,128 436,232 412,256 436,280 436,384 264,484 264,448 400,368 400,280 384,256 400,232 400,144 264,64"/>
+  <rect x="172" y="156" width="48" height="200" fill="#0EA5E9"/>
+  <rect x="292" y="156" width="48" height="200" fill="#0F172A"/>
+  <polygon fill="#0EA5E9" points="220,232 340,232 220,280"/>
+  <polygon fill="#0F172A" points="340,232 340,280 220,280"/>
+</svg>

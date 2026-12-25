@@ -130,7 +130,13 @@ fn reg(args: &[&str]) -> String {
     std::process::Command::new("reg").args(args).output().map(|o| String::from_utf8_lossy(&o.stdout).to_string()).unwrap_or_default()
 }
 
-/// Every real person's Documents folder (what the installer uses when no folders are given).
+/// Safe default tripwire folder for a bare MSI or setup double-click.
+pub fn default_pilot_dir() -> String {
+    let drive = std::env::var("SystemDrive").unwrap_or_else(|_| "C:".into());
+    format!(r"{}\HalvardPilot", drive.trim_end_matches('\\'))
+}
+
+/// Every real person's Documents folder (kept for callers that still ask for it).
 pub fn user_documents_dirs() -> Vec<String> {
     let drive = std::env::var("SystemDrive").unwrap_or_else(|_| "C:".into());
     let base = r"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList";
@@ -152,12 +158,20 @@ pub fn user_documents_dirs() -> Vec<String> {
     v
 }
 
-/// What the MSI runs: place decoys (given folders, or every user's Documents) and write the service config. Fails only if NO decoy could be used.
+/// What the MSI runs: place decoys (given folders, or C:\HalvardPilot) and write the service config. Fails only if NO decoy could be used.
 pub fn configure(dirs: &[String], trust: &[String]) -> Result<String, String> {
-    let dirs: Vec<String> = if dirs.is_empty() { user_documents_dirs() } else { dirs.to_vec() };
+    let dirs: Vec<String> = if dirs.is_empty() { vec![default_pilot_dir()] } else { dirs.to_vec() };
     let names: Vec<String> = crate::place::DEFAULT_NAMES.iter().map(|s| s.to_string()).collect();
     let mut notes = Vec::new();
     for d in &dirs {
+        if let Err(e) = crate::place::check_dir_text(d) {
+            notes.push(format!("{d}: skipped ({e})"));
+            continue;
+        }
+        if let Err(e) = std::fs::create_dir_all(d) {
+            notes.push(format!("{d}: skipped (cannot create the folder: {e})"));
+            continue;
+        }
         match crate::place::place(d, &names, &manifest_path()) {
             Ok(r) => notes.push(format!("{d}: {} placed, {} already there", r.iter().filter(|x| matches!(x, crate::place::Placed::Created(_))).count(), r.iter().filter(|x| matches!(x, crate::place::Placed::Skipped { .. })).count())),
             Err(e) => notes.push(format!("{d}: skipped ({e})")),

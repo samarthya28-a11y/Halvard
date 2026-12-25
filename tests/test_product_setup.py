@@ -42,8 +42,8 @@ class DeployTests(unittest.TestCase):
             compile_setup(console_url="http://ok.example", enrollment_token="", **base)
         with self.assertRaises(SetupError):
             compile_setup(console_url="file:///etc/passwd", enrollment_token="t", **base)
-        with self.assertRaises(SetupError):
-            compile_setup(deployment="standalone", install_dir="C:/Halvard", data_dir="C:/HalvardData", install_service=True)
+        guarded = compile_setup(deployment="standalone", install_dir="C:/Halvard", data_dir="C:/HalvardData", install_service=True)
+        self.assertEqual(guarded.guard_dirs, [r"C:\HalvardPilot"])
 
     def test_guard_log_lines(self):
         text = '{"alert":"tripwire","pid":9,"process":"bad.exe","path":"C:\\\\docs\\\\a.xlsx","op":"write","frozen":true,"error":null,"reason":"tripwire","t_ms":3}\nnot json\n'

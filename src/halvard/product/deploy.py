@@ -55,6 +55,8 @@ MODULES = (
     ("Keeper", "A crew that may act only inside a written list. Reference engine in this build."),
 )
 
+DEFAULT_TRIPWIRE_DIR = r"C:\HalvardPilot"
+
 LIMITS = (
     "This build is a prototype. It is not a certified product, the files are unsigned, and it is not ready to ship as a finished endpoint.",
     "The Windows guard sees writes after they happen. A fast burst can change some files before a freeze.",
@@ -158,7 +160,7 @@ def compile_setup(*, deployment: str, kind: str = "pc", tenant: str = "local", i
     name = (device_name or socket.gethostname() or "this-computer").strip()[:64]
     dirs = [str(Path(d)) for d in guard_dirs if str(d).strip()]
     if install_service and not dirs:
-        raise SetupError("Name one folder for tripwire files. This setup does not place them in every Documents folder.")
+        dirs = [DEFAULT_TRIPWIRE_DIR]
     cfg = ProductConfig(
         version=__version__, deployment=deployment, kind=kind, tenant=(tenant or "local").strip() or "local",
         install_dir=str(Path(install_dir)), data_dir=str(Path(data_dir)), listen_port=port,

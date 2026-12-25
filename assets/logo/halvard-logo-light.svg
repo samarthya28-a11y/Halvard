@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 300" role="img" aria-labelledby="t d">
+  <title id="t">Halvard, Corporate Assurance</title>
+  <desc id="d">The Halvard Sentinel Monolith mark followed by the name and descriptor.</desc>
+  <rect width="1180" height="300" fill="#FFFFFF"/>
+  <g transform="translate(28 22) scale(0.5)">
+    <polygon fill="#0EA5E9" points="248,28 76,128 76,232 100,256 76,280 76,384 248,484 248,448 112,368 112,280 128,256 112,232 112,144 248,64"/>
+    <polygon fill="#334155" points="264,28 436,128 436,232 412,256 436,280 436,384 264,484 264,448 400,368 400,280 384,256 400,232 400,144 264,64"/>
+    <rect x="172" y="156" width="48" height="200" fill="#0EA5E9"/>
+    <rect x="292" y="156" width="48" height="200" fill="#0F172A"/>
+    <polygon fill="#0EA5E9" points="220,232 340,232 220,280"/>
+    <polygon fill="#0F172A" points="340,232 340,280 220,280"/>
+  </g>
+  <text x="320" y="168" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="92" font-weight="700" letter-spacing="10" fill="#0F172A">HALVARD</text>
+  <text x="322" y="222" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="28" font-weight="600" letter-spacing="8" fill="#0284C7">CORPORATE ASSURANCE</text>
+</svg>
