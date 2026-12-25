@@ -203,7 +203,8 @@ fn main() {
                     _ => brain::Op::Write,
                 };
                 if let brain::Decision::Deny { reason, .. } = { n += 1; b.decide(u32::MAX - n, "", op, &[name]) } {
-                    println!("{{\"alert\":\"tripwire\",\"file\":{:?},\"action\":{},\"reason\":{:?},\"t_ms\":{}}}", name, action, reason, t0.elapsed().as_millis());
+                    let ts = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+                    println!("{{\"alert\":\"tripwire\",\"file\":{:?},\"action\":{},\"reason\":{:?},\"t_ms\":{},\"ts\":{}}}", name, action, reason, t0.elapsed().as_millis(), ts);
                 }
                 true
             });

@@ -10,7 +10,7 @@ if (-not $msi) { throw "build first: powershell -File tools\build_msi.ps1" }
 $log = New-Object System.Collections.Generic.List[string]; $fail = 0
 function Say($m) { $log.Add($m); Write-Host $m }
 function Check($ok, $pass, $failmsg) { if ($ok) { Say "PASS: $pass" } else { Say "FAIL: $failmsg"; $script:fail++ } }
-function Msi($args) { $p = Start-Process msiexec -ArgumentList $args -Wait -PassThru; $p.ExitCode }
+function Msi([string]$msiArgs) { $p = Start-Process msiexec -ArgumentList $msiArgs -Wait -PassThru; $p.ExitCode }
 $a = $null
 try {
   Say "package: $($msi.Name)"
@@ -53,6 +53,6 @@ try {
 } finally {
   if ($a) { try { Stop-Process -Id $a.Id -Force -ErrorAction SilentlyContinue } catch {} }
   if ((sc.exe query HalvardGuard 2>&1 | Out-String) -notmatch "1060") { Say "cleanup: removing the package"; Start-Process msiexec -ArgumentList "/x `"$($msi.FullName)`" /qn" -Wait | Out-Null }
-  $log | Set-Content $Out -Encoding utf8
+  [System.IO.File]::WriteAllText($Out, (($log -join "`r`n") + "`r`n"))
   Write-Host "saved to $Out"
 }

@@ -1,12 +1,140 @@
 # Changelog
 
+## 0.11.0 - 2026-12-25
+Unified `main` with `reconcile/pr2-and-review` (v0.10.11) and `wip/local-v0.9.9-installer` (`a989567`). This is not a shippable endpoint.
+- Kept the 0.10.11 assurance slices, review-batch classifier/PDF/Office reading, Keeper and audit privacy, Rust trust-by-path and pid reuse, mutation harness, and CI workflows.
+- Kept the 0.9.3 journal restore retry for a file Windows is briefly holding, together with the per-file rollback listing from the recovery slice.
+- Brought in HalvardSetup, the product console, attack reports, `tools/build_setup.ps1`, the brochure and whitepaper, and the Stage A ETW/guard/smoke fixes: rename-by-stem, overwrite-as-new-file counting, UTC alert timestamps, and the PowerShell `$Out` smoke-script fix.
+- Owner lock for v1.0 (2026-12-25): ship Standalone Windows Stage A (ETW + Tripwires + Console + Automated Reports). Stage B Windows Kernel Minifilter is deferred to v2.0.
+- Still open for a v1.0 release candidate: console GUI for SMTP/webhook report configuration, MSVC release build, real licence text, 30-day soak on the two lab PCs, and code signing.
+- A rename that a sensor journals after the move no longer treats the new name as an overwritten destination. Rollback was putting the encrypted `.locked` file back beside the restored original.
+- The Linux exec verdict record again names `platform`, which the privileged fanotify test reads.
+- Tests on this consolidation VM (Linux): Python 657, OK, 8 skipped in the default discover run; the same fanotify module as root: 10 tests, OK. Rust on Linux: 30 passed (conformance 7, guard 11, guard_content 8, guard_identity 4); `place` tests need Windows absolute paths; `service_config` and `suspend` compile to 0 tests off Windows. CI still runs `cargo test` on Windows.
+- CI follow-up: the two Linux exec-hook tests skip on Windows, where `os.pread` does not exist. The shared-hash test copies the Python interpreter, because a renamed `sleep` exits at once on uutils coreutils.
+
+## 0.10.11 - 2026-11-11
+Merged `claude/review-batch-2-3` onto `cursor/assurance-slices-0dae`. This is not a shippable endpoint.
+- Kept the 0.10.10 rules where the two branches overlapped: unread files stay regulated, tripwire paths use the prefix check, and the audit split keeps harmless fields public.
+- Brought across the review branch's PDF and nested Office reading and the Windows mutation harness. A text part inside an Office file is read. A part that contains a null byte is still unread, so a binary object is not mined for numbers.
+- `claude/pr2-verify` was not merged.
+
+## 0.10.10 - 2026-10-20
+Follow-up on the holes still open in 0.10.9. **Built** in the Python reference. This is not a shippable endpoint. There is still no kernel driver and no customer KMS.
+- A legal hold is stored in two sealed copies: beside the log, and under `.halvard-witness/`. Deleting one copy leaves the pin. Hold and release read those copies before they change the list, so a second log object that still has an older list cannot drop a holder the first object already recorded. Whether the log is pinned is computed from the holders. The attribute is still `_holders`. Deleting both copies lifts the pin. A remote hold service is not built.
+- Repeating one coverage reason on one device keeps a single open row, with a count, and a single ledger event and a single spool record, until that reason clears. A heartbeat still clears a failed-open row and a stopped-heartbeat row. A dropped pending record stays until the file is dealt with. An agent with no coverage monitor does not create a marker that would never clear; each note stays an audit line.
+- A blocked-app row that carries an image hash and no publisher matches that hash, whatever the file is named. A row that names a publisher still needs that publisher and the same hash. A publisher with no hash does not match by file name. A name-only Glass row still matches the program name.
+- The fanotify exec hook still returns deny inside the permission callback. Moving the file to quarantine is queued on the sensor's work queue and runs after that reply. A direct `pre_execute` call still quarantines before it raises. An allowed exec is still written as `ward.exec_verdict`. Dropping those allow records would hide the audit trail.
+- Linux hashes an executable once per file identity (device, inode, size, and modification time). Two processes of that file share the hash. Replacing the file changes that identity, so the new bytes are hashed. Linux still reports no publisher.
+- The install manifest no longer lists `halvard.conf`. The WiX installer does not lay that file down, and the service writes `service.json` when it is configured. The manifest still names `halvard-svc.exe` and the service `HalvardGuard`. `built` is still false. WiX does not read the manifest. The previous file list included a name nothing installs.
+
+## 0.10.9 - 2026-10-20
+Left-out reference holes from the review. **Built** in the Python reference. This is not a shippable endpoint. There is still no kernel driver and no customer KMS.
+- A file the journal excludes, including `*.tmp`, is still named on the rollback. The report is not complete. A rename onto a file over the per-file cap names that destination on its own row. The source is restored when its pre-image was kept.
+- A legal hold is stored beside the log. A new log object on the same path still has it. One of the two people can release it; compact and export refuse only while two people still hold it.
+- The witness is also written under `.halvard-witness/`. Deleting the log, the `.head`, and the witness beside the log still fails verify. Deleting that second copy as well leaves a new log with nothing local to disagree with. A remote witness service is not built.
+- A failed-open row and a stopped-heartbeat row clear on the next heartbeat. The ledger keeps both the row and the clear. A dropped pending record stays until the file is dealt with.
+- Unread bytes cannot be justified onto an unsanctioned or personal upload, an AI prompt, partner mail, or a printer. A readable card sent to a partner is unchanged: it still asks for a reason.
+- The connector HMAC is a new secret for this process. Resealing with the old published string `halvard-reference-connector-v1` does not verify. It is still not a customer KMS, and a second process does not share this secret.
+- Linux `proc` hashes the image it can read and reports no publisher. The fanotify exec hook calls `pre_execute`.
+- The install manifest service name is `HalvardGuard`, the same name the existing WiX service uses. `built` is still false. The old manifest name `HalvardSvc` disagreed with that installer.
+- Isolate names the frozen pids and still ends with the residual line. The reference RSA key is unchanged: one shared 511-bit key, and revoking it hits every verifier.
+
+## 0.10.8 - 2026-10-18
+Review follow-up. **Built** in the Python reference and in the Stage A Rust guard. This is not a shippable endpoint, and there is still no kernel driver.
+- Decoy placement treats a forbidden root as that folder and its children. `/run` does not refuse `/runner`, and `/opt` does not refuse `/optical`. `/var`, `/opt`, `/root`, and `/run`, including `/var/home`, stay refused.
+- Card groups are still one card when the separator is a semicolon, a pipe, a figure space, a soft hyphen, a zero-width space, or a comma followed by a space. Unread files stay regulated. This commit does not add a PDF reader.
+- Keeper matches a name token shorter than four characters in its own case. "Bo" is still hidden. "An" does not hide "an", and "Jo Do" does not hide "do".
+- The Linux fanotify stand-in counts an error and stops the buffer when an event is shorter than its header, or skips the rest of an event when an info record is shorter than four bytes.
+- The Windows guard trusts MsMpEng only when the image path is under a Defender folder. A bare name passed as trust is still trusted in any folder. An empty path still leaves the protected system names unfrozen. A known path outside the Windows folder does not protect a program named svchost. A changed process start time forgets that pid. The ETW path reads the full image path and the process start time. The minifilter is not in this commit.
+- Continuous integration runs the Python suite on Linux and Windows, the fanotify tests as root on Linux, and the Rust tests on Windows.
+- Limits that stay limits: a file over the journal cap, and a name the journal excludes, can be missing from a complete report; deleting the log, the head, and the witness together leaves a new log with nothing to check; legal hold lives in memory on one log object; several residual lines are fixed text; the reference RSA private exponent and the connector HMAC key are constants in this tree; fail-open rows are one per event and are not cleared; the install manifest still says `HalvardSvc` while the existing WiX service is `HalvardGuard`, and the manifest is not what the installer reads.
+
+## 0.10.7 - 2026-10-17
+Slice 7 — Windows contract, still not a driver (features 1 and 2). **Specified, native component not in this commit.**
+- Windows sensor and installer are specified and fixture-tested. They are not built.
+- `src/halvard/sensor.py` is the contract: the ProtectedFS cases, plus `\\?\` prefixes, 8.3 short names, alternate data streams, and delete-on-close. Fixtures are `tests/fixtures/sensor/win_prefix.jsonl`, `short_name.jsonl`, `ads_document.jsonl`, `ads_tripwire.jsonl`, `delete_on_close.jsonl`, and `delete_on_close_tripwire.jsonl`. The Python reference must reproduce each golden decision. The reference records a stream as `path:stream` because this tree has no NTFS.
+- The install manifest and the update manifest name the service `HalvardSvc`, the files that would be laid down, that decoys are removed only by the product's remove command, and that a failed configure rolls back. `built` is false. There is no MSI in this commit.
+- The fixture inventory test now lists these files. The previous list was the inventory before this contract.
+
+## 0.10.6 - 2026-10-17
+Slice 6 — Coverage (features 9 and 15). **Built** in the Python reference. Native component not in this commit.
+- When the file hook allows an open because it threw, drops a pending record, or stops heartbeats, it writes one ledger event and one coverage row: device, reason, and time. The reason text is in the private half of the ledger because free-text reasons already live there.
+- The board page lists live, quiet, failed open, and no agent. The coverage score counts a failed-open row, so a score that ignores it is lower when the row is present. There is no pager and no email integration. The Linux fanotify stand-in records the allow it already returns when the hook throws.
+
+## 0.10.5 - 2026-10-17
+Slice 5 — Identity of programs and of connectors (features 5 and 14). **Built** in the Python reference. Native component not in this commit.
+- `trusted_writers`, `tripwire_exempt`, and an identity-shaped `blocked_apps` row match publisher plus image hash. The same file name with a different hash is not trusted and is not recorded as a block of the other program. A name-only row still matches a process that presents no image hash, and Glass temporary protections that do not yet know a hash still match the program name.
+- Signet, Courier, and Atlas seal reference events with a connector HMAC. Automatic isolate, password reset, mail clawback, and cloud-exposure revert run only when that seal verifies. An unsigned event is still stored as a finding marked `reference_model`. The HMAC is the reference connector key, not a customer KMS.
+
+## 0.10.4 - 2026-10-17
+Slice 4 — Service boundary and keys (features 3 and 4). **Built** as a reference, native component not in this commit.
+- `customer`, `export`, `import_bundle`, `external_call`, and `dependency_report` require an enrolled member. A test helper may open `rec.cp`. Production methods do not open another company by id alone.
+- Policy bundles, device commands, and ledger entries can be verified with a reference RSA signature. The agent is given the public verifier. The private exponent stays on `CustomerSigner`. Revoking that key refuses export, sign-in, and new commands.
+- The head anchor is a separate file. Its absence fails verify even when the log is empty (landed in 0.10.3).
+- HMAC remains only as ReferenceKMS's stated cipher stand-in, and as the legacy shared-secret path the rest of this reference model still uses for bundles and commands that were not signed with the customer key. This RSA is not a hardware key and not a production KMS.
+
+## 0.10.3 - 2026-10-17
+Slice 3 — Privacy, sessions, and evidence (features 8, 13, 16, 18). **Built** in the Python reference.
+- Untrusted-content taint, the runaway limit, and suspension follow the agent. A new session id does not clear them. An approval runs once, and only when the call still matches the stored digest.
+- Ledger personal-data keys match without case sensitivity and inside nested dicts. The subject is scrubbed. Wiping the log and deleting the `.head` anchor fails verify, including after a new log is opened on those paths. A missing anchor fails verify even when the log is empty. The old local verify that returned clean after that wipe was wrong; the witness file is what a new log can still see.
+- Two distinct people can pin the spool and the anchor. Compact, uninstall, and export then refuse.
+- Keeper hides a first name when the HR name is longer, hides other case and entity ids, and does not hide that name inside a longer unrelated word.
+- A non-member's export is refused and the refusal is in that company's ledger.
+- Isolate, rollback, DLP, and the agent gateway end with a residual line taken from the result (minutes left, file not read, file not in the journal, pid frozen only until release).
+- Still a reference model. HMAC remains the default ledger seal and the ReferenceKMS cipher. A customer signing key is the next slice.
+
+## 0.10.2 - 2026-10-17
+Slice 2 — Decoys, freeze, and unread data (features 7, 10, 11, 12). **Built** in the Python reference.
+- A customer cannot place a decoy in `/var`, `/opt`, `/root`, or `/run` (same refusal as `/etc`). An unwritable folder is skipped and logged; later decoys in the same policy still run. Exclusive create and hash-checked removal were already in 0.9.2.
+- Linux suspend refuses pids 0, 1, 2, the agent, its parent, and a configurable denylist. A frozen pid is stored with its start time and is cleared when containment is released. A reused pid with a new start time is not frozen.
+- A card grouped by tab, comma, slash, underscore, colon, middle dot, or ideographic space is a card. Digits in other scripts that are the same number are a card. A lowercase IBAN is an IBAN. Samples live in `tests/fixtures/dlp/`.
+- A PDF, a legacy Office file, an encrypted archive, an OOXML part that is not text, and unknown bytes are regulated when inspection is on. No justification copies them to an unapproved drive or an external address.
+- Still a reference model. No kernel driver in this commit.
+
+## 0.10.1 - 2026-10-17
+Slice 1 — Recovery contract (features 6 and 17). **Built** in the Python reference.
+- A customer can read the incident page and see every file the rollback considered, each as restored, left because it changed later, or not restorable, with the reason. The list comes from the journal report.
+- An open whose close never arrives, and an open whose pending record was dropped, is not a clean rollback while the new bytes are still there.
+- Rename onto an existing file, a write through a symlink, and a hard link to a tripwire were already restored or stopped in 0.9.2. This slice puts those files on the incident list.
+- Still a reference model. The Linux fanotify stand-in marks a dropped pending open in the journal. A Windows minifilter is not in this commit.
+
 Versioning: MAJOR.MINOR.PATCH. MINOR = a phase or feature; PATCH = fixes, docs, branding. Log every issue against the version it was found in.
+
+## 0.9.9 - 2026-11-11
+- A rename is tied to the decoy by the shared file stem (`!000-rename.xlsx` to `!000-rename.locked`) even when Windows sends only the new name and another decoy in that folder cannot be read. The live burst check spaces writes at 500 ms, because on this PC the event arrives about 2 s after the write and a faster pace finishes every file first. This is not a shippable endpoint.
+
+## 0.9.8 - 2026-11-11
+- A rename that reports only the new name still freezes the program when exactly one decoy in that folder is gone. An overwrite that arrives as a new-file event is compared with the original and counts toward the eight-file stop. This is not a shippable endpoint.
+
+## 0.9.7 - 2026-11-11
+- Daily, weekly, and monthly reports of attacks the guard stopped. Saved on the console. Mailed or posted to a webhook only when that address is configured. Guard alerts now carry a UTC timestamp.
+
+## 0.9.6 - 2026-11-11
+- The gold blade-shield mark is on the brochure cover and inside pages, and on the security whitepaper. PDFs reprinted.
+
+## 0.9.5 - 2026-11-11
+- Product brochure rewritten as a brochure: what Halvard is, the twelve features, and how it differs from CrowdStrike, SentinelOne, and Microsoft Defender. PDF reprinted beside the HTML.
+
+## 0.9.4 - 2026-11-11
+- One setup program, `HalvardSetup.exe`, for the same product as Halvard Guard: standalone on this computer, onsite console on this computer, join an onsite console, or join a console reached over the network. The console shows the guard log and enrolled computers. Brochure and security whitepaper are generated from the same facts (`publish/`).
+- The guard service is installed only from an Administrator setup, and only into a folder the operator names. This build still has no minifilter, no code signature, and no live directory, mail, or cloud connectors. It is not ready to ship.
+- The unmerged review branch that was also numbered 0.9.3 should be renumbered when it is reconciled; 0.9.4 is this installer.
 
 ## 0.9.3 - 2026-11-11
 - **Fix (found while taking a clean test count for the handoff):** on Windows a rollback could stop with `PermissionError` at the first file a virus scanner or indexer was briefly holding (the final rename of the restored file), leaving the remaining files unrestored; the full suite failed at random on it (`test_without_the_tripwire_the_same_burst_gets_through_several_files_first`, passes alone). `Journal._restore` now retries the rename (about 3 s), and a file that stays unavailable is reported in `not_restorable` ("could not be restored: ...") while the rest are restored; no temporary file is left. Two tests name the hole (`tests/test_journal_restore_retry.py`); both failed before the fix.
 - Handoff: `docs/29-product-handoff.md` (full product picture), rewritten `.ai/HANDOFF.md`, and a project `CLAUDE.md` so every session reads the handoff first and updates it after every key request. `.gitignore` now ignores stray clones and the review worktrees.
 - Note: branch `claude/review-batch-2-3` is also numbered 0.9.3 and is not merged; renumber it (0.9.4) when it is reconciled with Cursor's PR #2.
 - Tests: Python 542 (4 skipped), Rust 38.
+
+## 0.9.3 - 2026-10-18  (branch claude/review-batch-2-3, later merged in 0.10.11)
+Independent-review fixes, batch 2 and 3, written before Cursor's slice branch was seen. Overlaps its slices 2, 3 and 5: do not merge both blindly, reconcile.
+- **Classifier**: card separators tab, comma, slash, underscore, colon, middle dot, ideographic space, thin spaces; digits of other scripts normalised; lowercase IBAN and an IBAN followed by an uppercase word (a pre-existing miss); best-effort PDF text (inflated streams); every part of an Office file read, nested documents to three levels, media skipped. Number-heavy files scan about 4x faster. Tests: `tests/test_review_findings_2.py`.
+- **Keeper** redacts whole words only and first/family names on their own ("Ann" no longer turns "Annual" into "[person]ual"). **Audit log**: personal keys private whatever their capitalisation or nesting; subject scrubbed.
+- **Tripwires**: system and service folders (/opt, /run, /snap, /var/tmp, /var/lib ...) refused. **fanotify**: zero-length event and info records can no longer spin the reader (Linux only; checked on source, not run here).
+- **Rust**: trust by full image path or the owner's explicit name (a bare "MsMpEng.exe" is no longer trusted; the antivirus must run from its install folder); protected system process names only protected when they run from the Windows folder; process-number reuse detected by start time. 43 Rust tests.
+- **Mutation harness**: works on Windows (work folder outside AppData\Local, which the Windows profile does not journal), copies native/ and CHANGELOG, several name filters (`"A|B"`), timeouts reported as TIMEOUT (never as killed), survivors print the suite tail. 21 new mutants. Verified by re-run: killed. One earlier run labelled two of them SURVIVED and a hand-run and a re-run kill them; the cause of that false label is not established. A real gap was found and fixed (witness test too loose).
+- **CI**: `.github/workflows/ci.yml` (Linux incl. root fanotify lane, Windows Python, Rust) and a weekly mutation sweep. Not yet run on GitHub.
+- Tests: Python 559 (4 skipped), Rust 43.
 
 ## 0.9.2 - 2026-10-17
 Independent review (Cursor, against GitHub's stale copy at e9cb5ec) found real bugs in the Python reference; its Windows findings were moot (the Windows work had not been pushed). Batch 1, each with a test that FAILED before the fix (`tests/test_review_findings.py`, confirmed by temporarily reverting each fix):
