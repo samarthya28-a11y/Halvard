@@ -31,7 +31,7 @@ _BRAND_CSS = """
 body { margin:0; font:16px/1.45 "Segoe UI", sans-serif; background:#f8fafc; color:#0F172A; }
 header { background:#0A101D; color:#FFFFFF; padding:18px 28px; }
 header .brand { display:flex; align-items:center; gap:12px; }
-header .brand svg { display:block; }
+header .brand svg { display:block; flex:0 0 auto; width:44px; height:44px; }
 header span, header .kicker { color:#0EA5E9; letter-spacing:.12em; font-size:13px; }
 header h1 { margin:6px 0 0; font-size:26px; }
 main { max-width:920px; margin:0 auto; padding:22px; }
@@ -42,8 +42,13 @@ td, th { text-align:left; padding:6px 8px; border-bottom:1px solid #e4ebef; font
 a { color:#0284C7; }
 footer { color:#64748B; font-size:14px; margin-top:1.5rem; }
 label { display:block; margin:10px 0 4px; }
-input, select { width:100%; max-width:36rem; padding:6px 8px; }
+input, select { display:block; width:100%; max-width:36rem; padding:6px 8px; margin-top:4px; }
 button { margin:8px 8px 0 0; padding:8px 12px; }
+@media (max-width: 640px) {
+  header { padding:14px 16px; }
+  header h1 { font-size:22px; }
+  main { padding:16px; }
+}
 """
 
 
@@ -60,7 +65,15 @@ def _favicon() -> str:
     return f'<link rel="icon" href="data:image/svg+xml,{svg}">' if svg else ""
 
 
-def _brand_header(title: str, kicker: str = "HALVARD") -> str:
+def _head(title: str, extra_css: str = "") -> str:
+    return (
+        f'<!doctype html><html lang="en"><head><meta charset="utf-8">'
+        f'<meta name="viewport" content="width=device-width, initial-scale=1">'
+        f"<title>{title}</title>{_favicon()}<style>{_BRAND_CSS}{extra_css}</style></head>"
+    )
+
+
+def _brand_header(title: str, kicker: str = "HALVARD · CORPORATE ASSURANCE") -> str:
     return (
         f'<header><div class="brand">{_mark_svg(40)}<div>'
         f'<span class="kicker">{kicker}</span><h1>{title}</h1>'
@@ -132,10 +145,7 @@ def _page(cfg: ProductConfig, devices: list, guard: dict, docs_ready: bool) -> b
     docs = ""
     if docs_ready:
         docs = '<p><a href="/docs/brochure">Brochure</a> · <a href="/docs/whitepaper">Security whitepaper</a></p>'
-    html = f"""<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>Halvard console</title>
-{_favicon()}
-<style>{_BRAND_CSS}</style></head><body>
+    html = f"""{_head("Halvard console")}<body>
 <header><div class="brand">{_mark_svg(44)}<div>
 <span>HALVARD · CORPORATE ASSURANCE</span>
 <h1>Console · {_esc(LABELS.get(cfg.deployment, cfg.deployment))}</h1>
@@ -383,10 +393,7 @@ def _reports_page(cfg) -> bytes:
     share = "Mail and webhook run when configured."
     if not mail and not hook:
         share = "No mail address and no webhook are configured, so finished reports stay on this computer."
-    html = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Halvard attack reports</title>
-{_favicon()}
-<style>{_BRAND_CSS}</style>
-</head><body>{_brand_header("Attack reports")}<main>
+    html = f"""{_head("Halvard attack reports")}<body>{_brand_header("Attack reports")}<main>
 <p><a href="/">Console</a> · <a href="/reports/settings">Reports / Alert Delivery</a></p>
 <p>{_esc(share)}</p>
 {live}
@@ -406,9 +413,7 @@ def _settings_page(cfg, message: str = "") -> bytes:
     def opt(value, label):
         selected = " selected" if tls == value else ""
         return f"<option value='{value}'{selected}>{label}</option>"
-    html = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Reports / Alert Delivery</title>
-{_favicon()}
-<style>{_BRAND_CSS}</style></head><body>
+    html = f"""{_head("Reports / Alert Delivery")}<body>
 {_brand_header("Reports / Alert Delivery")}<main>
 <p><a href="/">Console</a> · <a href="/reports">Attack reports</a></p>
 <p>Save webhook and mail settings here. You do not need to edit halvard.json. Passwords stay masked on this page and are not written to the console log.</p>
@@ -462,10 +467,7 @@ def _soak_page(cfg, guard_log, message: str = "") -> bytes:
     report = collect(Path(cfg.data_dir), log_path=guard_log, start_if_needed=True)
     note = f"<p class='banner'>{_esc(message)}</p>" if message else ""
     svc = report.get("service") or {}
-    html = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Halvard soak status</title>
-{_favicon()}
-<style>{_BRAND_CSS}</style>
-</head><body>{_brand_header("30-day soak status")}<main>
+    html = f"""{_head("Halvard soak status")}<body>{_brand_header("30-day soak status")}<main>
 <p><a href="/">Console</a></p>
 {note}
 <section>
@@ -491,9 +493,7 @@ def _soak_page(cfg, guard_log, message: str = "") -> bytes:
 
 def _login_page(message: str = "") -> bytes:
     note = f"<p>{_esc(message)}</p>" if message else ""
-    return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Halvard console</title>
-{_favicon()}
-<style>{_BRAND_CSS} body {{ background:#0A101D; color:#FFFFFF; }} main {{ padding-top:48px; }}</style></head>
+    return f"""{_head("Halvard console", " body { background:#0A101D; color:#FFFFFF; } main { padding-top:48px; } .brand { display:flex; align-items:center; gap:12px; } .brand svg { flex:0 0 auto; width:56px; height:56px; }")}
 <body><main><div class="brand">{_mark_svg(56)}<div>
 <span class="kicker">HALVARD · CORPORATE ASSURANCE</span>
 <h1>Halvard console</h1></div></div>{note}

@@ -29,10 +29,10 @@ footer { color:#5c6b76; font-size:14px; margin-top:2rem; }
 <div>
 <div class="mark">HALVARD · CORPORATE ASSURANCE</div>
 <h1>Halvard security whitepaper</h1><p>How this build is put together, what it will stop, and what it will not claim.</p></div></div></header>
-<main><p>Security whitepaper · version 0.12.1</p>
+<main><p>Security whitepaper · version 0.12.2</p>
 
 <h2>1. What this paper is</h2>
-<p>This is the security description of Halvard 0.12.1, the build a person installs with HalvardSetup.exe. It covers the Windows guard, the console, and the reference engines that ship in the same tree. It is not a certification report, a penetration-test report, or a claim that the product is ready to ship.</p>
+<p>This is the security description of Halvard 0.12.2, the build a person installs with HalvardSetup.exe. It covers the Windows guard, the console, and the reference engines that ship in the same tree. It is not a certification report, a penetration-test report, or a claim that the product is ready to ship.</p>
 <h2>2. The pieces</h2>
 <p>Module names in this product: Ward, Relay, Ledger, Signet, Courier, Atlas, Vaultline, Glass, Lumen, Hearth, Harbor, Keeper.</p>
 <table>
@@ -57,9 +57,9 @@ footer { color:#5c6b76; font-size:14px; margin-top:2rem; }
 <h2>6. Limits</h2>
 <div class="limit"><ul><li>This build is a prototype. It is not a certified product, the files are unsigned, and it is not ready to ship as a finished endpoint.</li><li>The Windows guard sees writes after they happen. A fast burst can change some files before a freeze.</li><li>There is no filesystem minifilter, so this build has no byte-for-byte rollback on Windows.</li><li>The guard stops a burst of 8 distinct files inside 30 seconds. Seven files, or a slow burn, are not stopped.</li><li>Default antivirus trust is the image path under a Defender folder. A name the owner types in --trust is still trusted in any folder.</li><li>The console speaks HTTP. Keep an onsite console on a trusted network, or put a TLS proxy in front of it. Do not publish this console to the internet as it is.</li><li>Signet, Courier, Atlas, Vaultline, Glass, Lumen, Harbor, and Keeper are tested reference engines in this same product. This setup does not connect them to a live directory, mail service, cloud account, or network tap.</li><li>A log that lives only on the computer cannot prove itself to someone outside it. An outside witness is not built.</li><li>Keys in the reference engines are HMAC stand-ins, not a customer key-management service.</li></ul></div>
 <h2>7. What has been tested, and what has not</h2>
-<p>This 0.12.1 tree is the Standalone Windows Stage A release-candidate line. The Python suite and the Rust unit tests are the proof for this build; the exact counts are in CHANGELOG.md. On this product line the owner has watched ETW write, delete, rename, and a bulk burst freeze a fake attacker, and has installed, started, killed, restarted, stopped, and removed the service. MSI smoke and a reboot start were also recorded on the 0.9.9 lab PC. The console can store SMTP and webhook report settings. The Windows service is built with the MSVC toolchain. The installer carries the Alpha Web Innovations Pvt. Ltd. licence. Not yet done: finishing the 30-day soak on the two lab PCs, and code signing. This whitepaper does not turn those gaps into a pass.</p>
+<p>This 0.12.2 tree is the Standalone Windows Stage A release-candidate line. The Python suite and the Rust unit tests are the proof for this build; the exact counts are in CHANGELOG.md. On this product line the owner has watched ETW write, delete, rename, and a bulk burst freeze a fake attacker, and has installed, started, killed, restarted, stopped, and removed the service. MSI smoke and a reboot start were also recorded on the 0.9.9 lab PC. The console can store SMTP and webhook report settings. The Windows service is built with the MSVC toolchain. The installer carries the Alpha Web Innovations Pvt. Ltd. licence. Not yet done: finishing the 30-day soak on the two lab PCs, and code signing. This whitepaper does not turn those gaps into a pass.</p>
 <h2>8. Still open</h2>
 <p>v1.0 is Standalone Windows Stage A: ETW, tripwires, the console, and automated reports. The Windows kernel minifilter is deferred to v2.0. Still open before anyone could treat a later build as a finished endpoint: complete the 30-day soak on the two lab PCs, and code signing. A trademark search on the name Halvard is still open. None of those are done by installing this EXE. Halvard is not ready to ship.</p>
 
-<footer>Halvard 0.12.1. Alpha Web Innovations Pvt. Ltd. Prototype build. Not a certification, not a signed release, and not a statement that the product is ready to ship.</footer>
+<footer>Halvard 0.12.2. Alpha Web Innovations Pvt. Ltd. Prototype build. Not a certification, not a signed release, and not a statement that the product is ready to ship.</footer>
 </main></body></html>
