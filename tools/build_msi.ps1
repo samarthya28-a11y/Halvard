@@ -13,10 +13,13 @@ Push-Location native\halvard-svc; cargo build --release --target x86_64-pc-windo
 $exe = Join-Path $root "native\halvard-svc\target\x86_64-pc-windows-msvc\release\halvard-svc.exe"
 if (-not (Test-Path $exe)) { $exe = Join-Path $root "native\halvard-svc\target\release\halvard-svc.exe" }
 if (-not (Test-Path $exe)) { throw "halvard-svc.exe was not produced" }
+$tray = Join-Path $root "native\halvard-svc\target\x86_64-pc-windows-msvc\release\halvard-tray.exe"
+if (-not (Test-Path $tray)) { $tray = Join-Path $root "native\halvard-svc\target\release\halvard-tray.exe" }
+if (-not (Test-Path $tray)) { throw "halvard-tray.exe was not produced" }
 New-Item -ItemType Directory -Force dist | Out-Null
 $msi = Join-Path $root "dist\halvard-$ver-x64.msi"
 $named = Join-Path $root "dist\Halvard-$ver.msi"
-wix build -arch x64 -ext WixToolset.Util.wixext -ext WixToolset.UI.wixext -bindpath native\installer -d Version=$ver -d ExePath=$exe native\installer\halvard.wxs -o $msi
+wix build -arch x64 -ext WixToolset.Util.wixext -ext WixToolset.UI.wixext -bindpath native\installer -d Version=$ver -d ExePath=$exe -d TrayPath=$tray native\installer\halvard.wxs -o $msi
 if ($LASTEXITCODE -ne 0) { throw "wix build failed" }
 if ($PfxPath) {
   $st = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" | Sort-Object FullName | Select-Object -Last 1

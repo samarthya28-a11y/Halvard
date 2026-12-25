@@ -171,6 +171,9 @@ class Wizard(tk.Tk):
         )).pack(anchor="w")
         if cfg.runs_console:
             _start_console(cfg.data_dir, cfg.install_dir)
+        if sys.platform == "win32":
+            from halvard.product.install import launch_tray
+            launch_tray()
         self.status.configure(text="You can close this window.")
 
 

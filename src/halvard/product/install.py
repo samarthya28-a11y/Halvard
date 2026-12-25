@@ -29,6 +29,35 @@ def bundled_service() -> Path | None:
     return None
 
 
+def tray_exe_path() -> Path:
+    return Path(os.environ.get("ProgramFiles", r"C:\Program Files")) / "Halvard" / "halvard-tray.exe"
+
+
+def stop_tray() -> None:
+    """Stop a running tray so setup can replace halvard-tray.exe. Does not stop HalvardGuard."""
+    if sys.platform != "win32":
+        return
+    try:
+        subprocess.run(["taskkill", "/F", "/IM", "halvard-tray.exe"], capture_output=True, text=True, timeout=15)
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+
+
+def launch_tray() -> str:
+    """Start the tray in this desktop session. A second copy exits because of the named mutex."""
+    if sys.platform != "win32":
+        return "skipped: the tray monitor is a Windows program"
+    exe = tray_exe_path()
+    if not exe.is_file():
+        return "skipped: halvard-tray.exe is not installed"
+    flags = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0) | getattr(subprocess, "CREATE_NO_WINDOW", 0)
+    try:
+        subprocess.Popen([str(exe)], close_fds=True, creationflags=flags)
+    except OSError as e:
+        return f"not started: {e}"
+    return str(exe)
+
+
 def bundled_msi() -> Path | None:
     root = repo_root()
     payload = root / "payload"
@@ -97,7 +126,9 @@ def install_product(cfg: ProductConfig, *, docs: Path | None = None, service_exe
     result = {"ok": True, "install_dir": str(install), "data_dir": str(data), "documents": copied,
               "local_url": cfg.local_url, "deployment": cfg.deployment, "service": "not requested"}
     if cfg.install_service:
+        stop_tray()
         result["service"] = _install_service(cfg, service_exe or bundled_service(), bundled_msi())
+        result["tray"] = launch_tray()
     if shortcuts and sys.platform == "win32":
         result["shortcut"] = _shortcut(cfg)
     (data / "install-result.json").write_text(json.dumps(result, indent=2), encoding="utf-8")

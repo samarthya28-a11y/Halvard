@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.12.2 - 2026-12-25
+Windows tray monitor and desktop pop-up alerts for the unsigned lab-soak RC. This is not a shippable endpoint. Code signing and the 30-day soak are still open.
+- New `halvard-tray.exe` (MSVC, no console window) sits in the notification area with the Sentinel Monolith icon. Tooltip and menu show **Halvard Guard — Protected** or **Service Stopped**. Right-click opens the console, sends a test pop-up, opens `C:\ProgramData\Halvard\guard.log`, or exits the tray only. Double-click opens the console. A named mutex keeps a single tray icon.
+- The tray tails new `guard.log` lines from EOF (old lines do not pop on reboot), classifies frozen attacks as error pop-ups and unfrozen tamper as warnings, and polls `HalvardGuard` so a stop or resume shows once. Rapid bursts collapse to one readable alert.
+- MSI and `HalvardSetup.exe` install `halvard-tray.exe` and `halvard.ico` into `C:\Program Files\Halvard\`, register `HKLM\...\Run\HalvardTray`, stop an old tray before upgrade or uninstall, and start the tray after install. GitHub `windows-release-artifacts` checks that the tray is inside the MSI and present after the smoke install.
+- Still open: finish the 30-day soak on the two lab PCs, and code signing. Stage B minifilter stays deferred to v2.0.
+- Tests on this VM (Linux): Python 667, OK, 8 skipped. Rust on Linux: 42 passed (12 tray alert tests added).
+
 ## 0.12.1 - 2026-12-25
 Brand lock and unsigned Windows lab-soak RC packaging. This is not a shippable endpoint. Code signing and the 30-day soak are still open.
 - Official mark is **Concept 2 — Sentinel Monolith**: Ice Cyan / Brushed Platinum hexagonal shield, geometric H, Obsidian Navy `#0A101D`. Tracked logo files in `assets/logo/` now use that mark, including `halvard-logo-light.svg` for white pages. `tools/make_brand_art.py` regenerates the vectors and rasters; `tools/make_installer_art.ps1` rebuilds `native/installer/art` (`halvard.ico` 16–256 px, 24-bit `banner.bmp` 493×58, `dialog.bmp` 493×312, and previews).
