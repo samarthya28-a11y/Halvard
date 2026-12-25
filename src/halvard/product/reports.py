@@ -15,6 +15,7 @@ import urllib.request
 from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
 from pathlib import Path
+from urllib.parse import urlparse
 
 from halvard.product.guardstatus import parse_alerts, program_data
 
@@ -169,8 +170,113 @@ def _esc(value) -> str:
     return ("" if value is None else str(value)).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
 
-def _post(url: str, payload: dict) -> str:
-    req = urllib.request.Request(url, data=json.dumps(payload).encode("utf-8"), headers={"Content-Type": "application/json"}, method="POST")
+SECRET_KEYS = ("smtp_password", "webhook_secret")
+MASK = "********"
+
+
+def public_reports(settings: dict | None) -> dict:
+    """Copy of report settings with secrets replaced by a mask. Safe to put in HTML or JSON."""
+    from halvard.product.deploy import merge_reports
+    out = merge_reports(settings)
+    for key in SECRET_KEYS:
+        present = bool(str(out.get(key) or ""))
+        out[key] = MASK if present else ""
+        out[key + "_set"] = present
+    return out
+
+
+def apply_report_form(current: dict | None, form: dict) -> dict:
+    """Merge an operator form into saved report settings. A blank or masked secret keeps the stored value."""
+    from halvard.product.deploy import merge_reports
+    saved = merge_reports(current)
+    incoming = dict(form or {})
+    for key in ("daily", "weekly", "monthly"):
+        if key in incoming:
+            saved[key] = _truthy(incoming.get(key))
+    for key in ("webhook", "webhook_header", "mail_to", "mail_from", "smtp_host", "smtp_user", "smtp_tls"):
+        if key in incoming:
+            saved[key] = str(incoming.get(key) or "").strip()
+    if "smtp_port" in incoming:
+        try:
+            saved["smtp_port"] = int(str(incoming.get("smtp_port") or "587").strip() or "587")
+        except ValueError as e:
+            raise ValueError("The SMTP port must be a number.") from e
+        if not 1 <= saved["smtp_port"] <= 65535:
+            raise ValueError("The SMTP port must be between 1 and 65535.")
+    for key in SECRET_KEYS:
+        if key not in incoming:
+            continue
+        value = str(incoming.get(key) or "")
+        if value in ("", MASK):
+            continue
+        saved[key] = value
+    saved = merge_reports(saved)
+    hook = saved.get("webhook") or ""
+    if hook:
+        parsed = urlparse(hook)
+        if parsed.scheme not in ("http", "https") or not parsed.netloc:
+            raise ValueError("The webhook address must start with http:// or https://.")
+    tls = saved.get("smtp_tls") or "starttls"
+    if tls not in ("starttls", "tls", "none"):
+        raise ValueError("SMTP security must be STARTTLS, TLS, or none.")
+    return saved
+
+
+def _truthy(value) -> bool:
+    if isinstance(value, bool):
+        return value
+    return str(value or "").strip().lower() in ("1", "true", "yes", "on")
+
+
+def plain_error(exc: Exception, settings: dict | None = None) -> str:
+    """Turn a delivery failure into a sentence an operator can act on. Secrets are stripped."""
+    text = str(exc) or exc.__class__.__name__
+    for key in SECRET_KEYS:
+        secret = str((settings or {}).get(key) or "")
+        if secret:
+            text = text.replace(secret, MASK)
+    lowered = text.lower()
+    name = exc.__class__.__name__
+    if "getaddrinfo" in lowered or "name or service not known" in lowered or "nodename nor servname" in lowered:
+        return "The server name could not be found. Check the host or webhook address."
+    if "timed out" in lowered or name in ("TimeoutError", "timeout"):
+        return "The server did not answer in time. Check the address, port, and that the service is running."
+    if "connection refused" in lowered or "actively refused" in lowered:
+        return "The server refused the connection. Check the host, port, and that the service is listening."
+    if "certificate" in lowered or "ssl" in lowered:
+        return "The secure connection failed. Check TLS or STARTTLS, the port, and the server certificate."
+    if name in ("SMTPAuthenticationError",) or "authentication" in lowered or "username and password" in lowered:
+        return "The mail server refused the username or password."
+    if name in ("SMTPConnectError", "SMTPServerDisconnected"):
+        return "The mail server closed the connection. Check the host, port, and TLS setting."
+    if name == "SMTPRecipientsRefused":
+        return "The mail server refused the recipient address."
+    if name == "SMTPSenderRefused":
+        return "The mail server refused the From address."
+    if "401" in text or "403" in text:
+        return "The webhook refused the request. Check the auth header and secret."
+    if "404" in text:
+        return "The webhook address was not found. Check the URL."
+    return "Delivery failed: " + text[:240]
+
+
+def _webhook_headers(settings: dict) -> dict:
+    headers = {"Content-Type": "application/json"}
+    secret = str(settings.get("webhook_secret") or "").strip()
+    if not secret:
+        return headers
+    header = str(settings.get("webhook_header") or "Authorization").strip() or "Authorization"
+    if header.lower() == "authorization" and not secret.lower().startswith(("bearer ", "basic ")):
+        secret = "Bearer " + secret
+    headers[header] = secret
+    return headers
+
+
+def _post(url: str, payload: dict, settings: dict | None = None) -> str:
+    req = urllib.request.Request(
+        url, data=json.dumps(payload).encode("utf-8"),
+        headers=_webhook_headers(settings or {}), method="POST",
+    )
     with urllib.request.urlopen(req, timeout=10) as res:
         res.read()
     return "sent"
@@ -191,8 +297,27 @@ def _mail(settings: dict, report: dict) -> str:
     for row in report["by_kind"].values():
         lines.append(f"{row['label']}: {row['stopped']} stopped, {row['seen'] - row['stopped']} not stopped")
     msg.set_content("\n".join(lines))
-    with smtplib.SMTP(host, int(settings.get("smtp_port") or 587), timeout=20) as smtp:
+    tls = str(settings.get("smtp_tls") or "starttls").strip().lower()
+    port = int(settings.get("smtp_port") or (465 if tls == "tls" else 587))
+    user = str(settings.get("smtp_user") or "").strip()
+    password = str(settings.get("smtp_password") or "")
+    if tls == "tls":
+        smtp = smtplib.SMTP_SSL(host, port, timeout=20)
+    else:
+        smtp = smtplib.SMTP(host, port, timeout=20)
+    try:
+        smtp.ehlo()
+        if tls == "starttls":
+            smtp.starttls()
+            smtp.ehlo()
+        if user:
+            smtp.login(user, password)
         smtp.send_message(msg)
+    finally:
+        try:
+            smtp.quit()
+        except Exception:
+            smtp.close()
     return "sent"
 
 
@@ -209,14 +334,59 @@ def share(report: dict, folder: Path, settings: dict | None = None) -> dict:
     hook = (settings.get("webhook") or "").strip()
     if hook:
         try:
-            result["webhook"] = _post(hook, public)
+            result["webhook"] = _post(hook, public, settings)
         except Exception as e:
-            result["webhook"] = "not sent: " + str(e)
+            result["webhook"] = "not sent: " + plain_error(e, settings)
     try:
         result["mail"] = _mail(settings, public)
     except Exception as e:
-        result["mail"] = "not sent: " + str(e)
+        result["mail"] = "not sent: " + plain_error(e, settings)
     (folder / f"{name}.share.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
+    return result
+
+
+def test_report() -> dict:
+    now = datetime.now(timezone.utc)
+    stamp = now.strftime("%Y-%m-%d %H:%M UTC")
+    return {
+        "period": "test",
+        "label": now.strftime("%Y-%m-%d"),
+        "start": stamp,
+        "end": stamp,
+        "stopped": 0,
+        "seen": 0,
+        "not_stopped": 0,
+        "undated": 0,
+        "by_kind": {},
+        "by_process": [],
+        "test": True,
+    }
+
+
+def send_test(folder: Path, settings: dict | None = None) -> dict:
+    """Exercise the real webhook and mail path with a labelled test report."""
+    settings = settings or {}
+    if not (settings.get("webhook") or "").strip() and not (settings.get("mail_to") or "").strip():
+        return {
+            "file": "",
+            "webhook": "not configured",
+            "mail": "not configured",
+            "ok": False,
+            "message": "Fill in a webhook address or a mail recipient, save, then send a test report.",
+        }
+    result = share(test_report(), Path(folder), settings)
+    webhook_ok = result["webhook"] in ("sent", "not configured")
+    mail_ok = result["mail"] in ("sent", "not configured")
+    result["ok"] = webhook_ok and mail_ok and (result["webhook"] == "sent" or result["mail"] == "sent")
+    if result["ok"]:
+        result["message"] = "The test report was delivered."
+    else:
+        bits = []
+        if result["webhook"] not in ("sent", "not configured"):
+            bits.append("Webhook: " + result["webhook"])
+        if result["mail"] not in ("sent", "not configured"):
+            bits.append("Mail: " + result["mail"])
+        result["message"] = " ".join(bits) or "The test report was not delivered."
     return result
 
 

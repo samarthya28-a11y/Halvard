@@ -7,8 +7,12 @@ $env:Path += ";$env:USERPROFILE\.dotnet\tools;$env:USERPROFILE\.cargo\bin"
 Set-Location $root
 $ver = (python -c "import sys; sys.path.insert(0,'src'); import halvard; print(halvard.__version__)").Trim()
 if ($ver -notmatch '^\d+\.\d+\.\d+$') { throw "version '$ver' is not a.b.c" }
-Push-Location native\halvard-svc; cargo build --release; if ($LASTEXITCODE -ne 0) { throw "cargo build failed" }; Pop-Location
-$exe = Join-Path $root "native\halvard-svc\target\release\halvard-svc.exe"
+$hostLine = (rustc -vV | Select-String '^host:').ToString()
+if ($hostLine -notmatch 'x86_64-pc-windows-msvc') { throw "Build Halvard Guard with the MSVC toolchain (x86_64-pc-windows-msvc). Install Visual Studio Build Tools, then: rustup default stable-x86_64-pc-windows-msvc. Current: $hostLine" }
+Push-Location native\halvard-svc; cargo build --release --target x86_64-pc-windows-msvc; if ($LASTEXITCODE -ne 0) { throw "cargo build failed" }; Pop-Location
+$exe = Join-Path $root "native\halvard-svc\target\x86_64-pc-windows-msvc\release\halvard-svc.exe"
+if (-not (Test-Path $exe)) { $exe = Join-Path $root "native\halvard-svc\target\release\halvard-svc.exe" }
+if (-not (Test-Path $exe)) { throw "halvard-svc.exe was not produced" }
 New-Item -ItemType Directory -Force dist | Out-Null
 $msi = Join-Path $root "dist\halvard-$ver-x64.msi"
 wix build -arch x64 -ext WixToolset.Util.wixext -ext WixToolset.UI.wixext -bindpath native\installer -d Version=$ver -d ExePath=$exe native\installer\halvard.wxs -o $msi

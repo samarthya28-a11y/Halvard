@@ -6,9 +6,11 @@
   TRIPWIREDIRS (optional, semicolon list): folders that get decoy files. Empty = every user's Documents folder.
 -->
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util" xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
-  <Package Name="Halvard Guard" Manufacturer="Halvard" Version="$(Version)" UpgradeCode="6B2F3C5E-8A14-4D5B-9E71-3F0C2A9D4B18"
+  <Package Name="Halvard Guard" Manufacturer="Alpha Web Innovations Pvt. Ltd." Version="$(Version)" UpgradeCode="6B2F3C5E-8A14-4D5B-9E71-3F0C2A9D4B18"
            Scope="perMachine" Compressed="yes" InstallerVersion="500">
-    <SummaryInformation Description="Halvard Guard: stops file-encrypting programs the moment they touch a tripwire file." />
+    <SummaryInformation Description="Halvard Guard from Alpha Web Innovations Pvt. Ltd.: stops file-encrypting programs the moment they touch a tripwire file." />
+    <Property Id="ARPURLINFOABOUT" Value="https://www.alphawebin.com" />
+    <Property Id="ARPCONTACT" Value="gm@alphawebin.com" />
     <MajorUpgrade DowngradeErrorMessage="A newer version of Halvard Guard is already installed." />
     <MediaTemplate EmbedCab="yes" />
 

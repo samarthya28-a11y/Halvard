@@ -19,7 +19,11 @@ def repo_root() -> Path:
 
 def bundled_service() -> Path | None:
     root = repo_root()
-    for candidate in (root / "guard" / "halvard-svc.exe", root / "native" / "halvard-svc" / "target" / "release" / "halvard-svc.exe"):
+    for candidate in (
+        root / "guard" / "halvard-svc.exe",
+        root / "native" / "halvard-svc" / "target" / "x86_64-pc-windows-msvc" / "release" / "halvard-svc.exe",
+        root / "native" / "halvard-svc" / "target" / "release" / "halvard-svc.exe",
+    ):
         if candidate.is_file():
             return candidate
     return None

@@ -1,10 +1,10 @@
 # 29. Halvard: product state and handoff (2026-12-25)
 
-**Status 2026-12-25.** Unified `main` consolidation is complete at **0.11.0**. `reconcile/pr2-and-review` (v0.10.11) and `wip/local-v0.9.9-installer` (`a989567`) are both in this tree. Owner lock (2026-12-25): **ship Standalone Windows Stage A (ETW + Tripwires + Console + Automated Reports) as v1.0; defer Stage B Windows Kernel Minifilter to v2.0.** Next for a v1.0 RC: Console GUI for SMTP/Webhook report configuration, MSVC release build, real licence text, 30-day soak on the two lab PCs, and code signing. Halvard is a **reference model plus a Windows prototype, not a shippable endpoint**; nothing here says otherwise.
+**Status 2026-12-25.** Step 2 release-candidate work is at **0.12.0** on `cursor/step2-v1-rc-c431`, from consolidated `main` 0.11.0. Owner lock (2026-12-25): **ship Standalone Windows Stage A (ETW + Tripwires + Console + Automated Reports) as v1.0; defer Stage B Windows Kernel Minifilter to v2.0.** Built in 0.12.0: Console GUI for SMTP/Webhook report configuration, MSVC release build path, Alpha Web Innovations Pvt. Ltd. EULA, and a 30-day soak tracker. Still open: finish the 30-day soak on the two lab PCs, and code signing. Halvard is a **reference model plus a Windows prototype, not a shippable endpoint**; nothing here says otherwise.
 
 For a new session, a new person, or a reviewer. The short, always-current version is `.ai/HANDOFF.md`; read that first. The sections below still describe the product map; treat the status line above as current.
 
-**Setup.** `HalvardSetup.exe` (build with `tools/build_setup.ps1`) installs the console in one of four ways: standalone, onsite console, join onsite, join a console over the network. An Administrator setup can also install Halvard Guard into one named folder. `publish/Halvard-Brochure.html` and `publish/Halvard-Security-Whitepaper.html` are generated from `src/halvard/product/documents.py`. Do not describe 0.11.0 as ready to ship.
+**Setup.** `HalvardSetup.exe` (build with `tools/build_setup.ps1`) installs the console in one of four ways: standalone, onsite console, join onsite, join a console over the network. An Administrator setup can also install Halvard Guard into one named folder. `publish/Halvard-Brochure.html` and `publish/Halvard-Security-Whitepaper.html` are generated from `src/halvard/product/documents.py`. Do not describe 0.12.0 as ready to ship.
 
 ## 1. What Halvard is
 **Halvard: Corporate Assurance Fabric.** Name: Old Norse *Hallvarðr*, "rock guardian". Working backronym: **H**osts, **A**ccounts, **L**eaks, **V**ulnerabilities, **A**I, **R**esponse, **D**eception. Tagline "Hold the line."
@@ -23,7 +23,7 @@ It is two things:
 | `src/halvard/sensor.py`, `tests/fixtures/sensor/` | sensor interface v1 and 9 event fixtures with `golden` decisions that Python and Rust must both reproduce |
 | `src/halvard/launcher.py`, `paths.py` | entry point and data-file lookup for `dist\halvard.exe` |
 | `native/halvard-svc/` | the Rust Windows client |
-| `native/installer/` | WiX 5 MSI definition, wizard artwork (`art/`), placeholder `license.rtf` |
+| `native/installer/` | WiX 5 MSI definition, wizard artwork (`art/`), Alpha Web Innovations Pvt. Ltd. `license.rtf` |
 | `tools/` | build scripts, live smoke tests, mutation harness (see section 5) |
 | `policy/` | generated authority matrix, performance budgets (`perf_budget.json`, incl. `windows_native_service`) |
 | `docs/01` to `docs/28` | narrative, design, evidence per phase, strategy (24), Windows plan (25), reviewer prompts (26, 27), PR #2 review (28) |
@@ -32,7 +32,7 @@ It is two things:
 ## 3. Components, how to run them, proof level
 **Python reference.** `python -W ignore -m unittest discover -s tests` (about 3 to 5 minutes on Windows). Stories: `$env:PYTHONPATH="src"; $env:PYTHONIOENCODING="utf-8"; python -m halvard.cli <setup|demo|stolen-session|mailed-attachment|exposed-bucket|data-leak|patch-day|ai-agent|tripwires|platform|rogue-device>`. On main (v0.9.3, Windows): **542 tests, all pass, 4 skipped** (about 70 to 80 s). Rust: **38 pass**. Linux-only tests (fanotify, 8 tests), three symlink tests and the perf budget skip on Windows.
 **`dist\halvard.exe`** (`tools\build_exe.ps1`, PyInstaller, about 11 MB): the stories as an exe. Reference client, not a resident agent.
-**Rust client** (`cd native\halvard-svc`; `cargo test`; `cargo build --release`, about 0.5 MB exe, GNU toolchain, `windows-service` 0.7 because 0.8 needs `dlltool`). Commands: `place --dir`, `tripwires list|remove`, `replay <fixture>`, `watch`, `guard <tripwire>... [--trust x] [--debug]` (ETW, Administrator), `stop`, `configure [--dirs "a;b"]`, `unconfigure`, `service install|uninstall|start|stop|status|tune`, `status-report [--wait]`. Idle cost measured at v0.8.5: about 3.5 MB RAM, 0.000% CPU; budget targets 30 MB, 0.5% CPU, 1 ms median and 5 ms p99 added latency.
+**Rust client** (`cd native\halvard-svc`; `cargo test`; `cargo build --release --target x86_64-pc-windows-msvc`, about 0.5 MB exe, MSVC toolchain). Linux `cargo test` still runs on the host toolchain. Commands: `place --dir`, `tripwires list|remove`, `replay <fixture>`, `watch`, `guard <tripwire>... [--trust x] [--debug]` (ETW, Administrator), `stop`, `configure [--dirs "a;b"]`, `unconfigure`, `service install|uninstall|start|stop|status|tune`, `status-report [--wait]`. Idle cost measured at v0.8.5: about 3.5 MB RAM, 0.000% CPU; budget targets 30 MB, 0.5% CPU, 1 ms median and 5 ms p99 added latency.
 **MSI** (`tools\build_msi.ps1` -> `dist\halvard-<ver>-x64.msi`, about 1.5 MB, WiX 5.0.2 + Util + UI extensions): per-machine, wizard with Halvard artwork, service `HalvardGuard` (auto-start delayed, LocalSystem, restart after failure), decoys placed by `configure` (property `TRIPWIREDIRS`, default every real user's Documents, found through the Windows profile list), Start Menu shortcut and a finish-screen checkbox that open `status-report`. Silent: `msiexec /i halvard-<ver>-x64.msi /qn`; remove: `msiexec /x ... /qn`. Unsigned.
 
 ## 4. What has really been run, and by whom
@@ -65,22 +65,20 @@ It is two things:
 - The detector stops 8 distinct files inside 30 s; 7 files or a slow burn is not stopped (tested and documented).
 - Local files cannot stop a local administrator: deleting the log, its head and every witness copy still verifies clean. A real answer needs a holder outside the machine.
 - Keys: HMAC stand-ins, a 511-bit reference RSA key with its private exponent in the source, a connector key that is random per process (so seals do not cross processes). None is a KMS.
-- Unsigned installer and binaries; placeholder license text; GNU toolchain (switch to MSVC before production); no macOS or Linux client; the Linux sensor has never run in CI.
+- Unsigned installer and binaries; 30-day soak not finished; no macOS or Linux client.
 - No pager or email integration behind coverage alerts; the board page is the notice.
 
 ## 8. Decisions waiting for the owner
 1. v1.0 scope is locked (2026-12-25): Standalone Windows Stage A. Stage B minifilter is v2.0.
 2. A professional trademark search on "Halvard" before any pilot. A review claimed a registered word mark in another class and other software users of the name; **one search could not confirm it**, so treat it as unconfirmed.
-3. Legal entity and a code-signing certificate; the real license text.
+3. A code-signing certificate. The licence text and named company for this build are Alpha Web Innovations Pvt. Ltd.
 4. Pricing model, first segment (suggested: regulated mid-market with private deployment), and the backronym (docs/24).
 
 ## 9. Next steps, in order
-1. Console GUI for SMTP/Webhook report configuration.
-2. MSVC release build.
-3. Real licence / EULA text.
-4. 30-day soak on the two lab PCs.
-5. Code signing.
-6. Watch the first GitHub CI run of the workflows now on this tree, including the Linux fanotify lane.
+1. Owner rebuild on the Windows laptop with the MSVC toolchain; confirm the console delivery form, EULA, and soak export.
+2. Finish the 30-day soak on the two lab PCs.
+3. Code signing.
+4. Keep GitHub CI green (`python-linux`, `python-windows`, `rust-windows` on MSVC).
 Stage B minifilter stays deferred to v2.0.
 
 ## 10. Rules for working on this repository

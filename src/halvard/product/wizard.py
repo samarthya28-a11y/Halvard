@@ -7,7 +7,7 @@ import tkinter as tk
 from tkinter import filedialog, ttk
 
 from halvard import __version__
-from halvard.product.deploy import DEPLOYMENTS, LABELS, LIMITS, SUMMARIES, SetupError, compile_setup
+from halvard.product.deploy import COMPANY, COMPANY_EMAIL, DEPLOYMENTS, LABELS, LIMITS, SUMMARIES, SetupError, compile_setup
 from halvard.product.install import documents_dir, install_product
 
 
@@ -84,11 +84,12 @@ class Wizard(tk.Tk):
             "You can keep it standalone, make this computer the onsite console, or join a console that is already running."
         )).pack(anchor="w", pady=8)
         ttk.Label(self.body, wraplength=680, text="This is a prototype build. The last page repeats what it will not claim.").pack(anchor="w")
+        ttk.Label(self.body, wraplength=680, text=f"{COMPANY} · {COMPANY_EMAIL}").pack(anchor="w", pady=8)
 
     def _terms(self):
         box = tk.Text(self.body, height=16, wrap="word", font=("Segoe UI", 10))
         box.pack(fill="both", expand=True)
-        box.insert("1.0", "\n".join(LIMITS))
+        box.insert("1.0", f"{COMPANY} End-User License Agreement\n\n" + "\n".join(LIMITS) + "\n\nThe installer license text is the full agreement. This setup is a prototype and is not ready to ship.")
         box.configure(state="disabled")
         ttk.Checkbutton(self.body, text="I have read the limits of this build", variable=self.vars["accept"]).pack(anchor="w", pady=8)
 
