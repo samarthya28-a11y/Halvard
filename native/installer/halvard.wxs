@@ -37,8 +37,18 @@
           <util:ServiceConfig ServiceName="HalvardGuard" FirstFailureActionType="restart" SecondFailureActionType="restart"
                               ThirdFailureActionType="restart" RestartServiceDelayInSeconds="5" ResetPeriodInDays="1" />
         </Component>
+        <Component Id="TrayMonitor" Guid="*" Bitness="always64">
+          <File Id="HalvardTrayExe" Source="$(TrayPath)" KeyPath="yes" />
+          <File Id="HalvardIco" Source="art\halvard.ico" />
+        </Component>
+        <Component Id="TrayAutostart" Guid="*" Bitness="always64">
+          <RegistryValue Root="HKLM" Key="SOFTWARE\Microsoft\Windows\CurrentVersion\Run" Name="HalvardTray"
+                         Type="string" Value="&quot;[INSTALLFOLDER]halvard-tray.exe&quot;" KeyPath="yes" />
+        </Component>
       </Directory>
     </StandardDirectory>
+
+    <StandardDirectory Id="System64Folder" />
 
     <!-- Start Menu: a status page that says, in plain words, whether protection is running and what it caught -->
     <StandardDirectory Id="ProgramMenuFolder">
@@ -54,6 +64,8 @@
 
     <Feature Id="Main" Title="Halvard Guard" Level="1">
       <ComponentRef Id="GuardService" />
+      <ComponentRef Id="TrayMonitor" />
+      <ComponentRef Id="TrayAutostart" />
       <ComponentRef Id="MenuShortcut" />
     </Feature>
 
@@ -74,10 +86,18 @@
     <!-- on a real uninstall (not an upgrade): remove decoys that are still ours -->
     <CustomAction Id="RemoveDecoys" FileRef="HalvardSvcExe" ExeCommand="unconfigure"
                   Execute="deferred" Impersonate="no" Return="ignore" />
+    <!-- a running tray locks halvard-tray.exe; stop it before files are replaced or removed. Does not stop HalvardGuard. -->
+    <CustomAction Id="StopTray" Directory="System64Folder" ExeCommand="taskkill.exe /F /IM halvard-tray.exe"
+                  Execute="immediate" Impersonate="yes" Return="ignore" />
+    <!-- start the tray in the installing user's desktop session after files are in place -->
+    <CustomAction Id="LaunchTray" FileRef="HalvardTrayExe" ExeCommand="--from-setup"
+                  Execute="immediate" Impersonate="yes" Return="asyncNoWait" />
     <InstallExecuteSequence>
+      <Custom Action="StopTray" Before="InstallValidate" />
       <Custom Action="ConfigureGuard" After="InstallFiles" Condition="NOT REMOVE" />
       <Custom Action="DelayStart" After="InstallServices" Condition="NOT REMOVE" />
       <Custom Action="RemoveDecoys" Before="RemoveFiles" Condition='REMOVE="ALL" AND NOT UPGRADINGPRODUCTCODE' />
+      <Custom Action="LaunchTray" Before="InstallFinalize" Condition="NOT REMOVE" />
     </InstallExecuteSequence>
   </Package>
 </Wix>

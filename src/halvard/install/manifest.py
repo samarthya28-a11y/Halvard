@@ -4,9 +4,10 @@ Decoys come off only when the product's remove command runs. A configure step th
 """
 
 SERVICE_NAME = "HalvardGuard"
-# The WiX file installs the service executable. The service writes service.json when it is configured.
+# The WiX file installs the service executable, the tray monitor, and the Sentinel Monolith icon.
+# The service writes service.json when it is configured.
 # halvard.conf is not laid down by that installer and is not named here.
-LAID_DOWN = ["halvard-svc.exe"]
+LAID_DOWN = ["halvard-svc.exe", "halvard-tray.exe", "halvard.ico"]
 
 INSTALL_MANIFEST = {
     "kind": "install",

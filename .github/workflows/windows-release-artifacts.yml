@@ -39,10 +39,13 @@ jobs:
           wix --version
           wix extension add -g WixToolset.Util.wixext/5.0.2
           wix extension add -g WixToolset.UI.wixext/5.0.2
-      - name: Build the MSVC release binary
+      - name: Build the MSVC release binaries
         shell: pwsh
         working-directory: native/halvard-svc
-        run: cargo build --release --target x86_64-pc-windows-msvc
+        run: |
+          cargo build --release --target x86_64-pc-windows-msvc
+          if (-not (Test-Path target\x86_64-pc-windows-msvc\release\halvard-svc.exe)) { throw "halvard-svc.exe was not produced" }
+          if (-not (Test-Path target\x86_64-pc-windows-msvc\release\halvard-tray.exe)) { throw "halvard-tray.exe was not produced" }
       - name: Build the MSI with Sentinel Monolith art and the AWI EULA
         shell: pwsh
         run: powershell -File tools\build_msi.ps1
@@ -61,6 +64,17 @@ jobs:
           if (-not (Test-Path "C:\HalvardPilot\!000-budget-draft.xlsx")) { throw "default install did not place tripwires in C:\HalvardPilot" }
           $svc = sc.exe query HalvardGuard | Out-String
           if ($svc -notmatch "RUNNING") { throw "HalvardGuard is not running after the default MSI install: $svc" }
+          if (-not (Test-Path "C:\Program Files\Halvard\halvard-tray.exe")) { throw "halvard-tray.exe was not installed" }
+          if (-not (Test-Path "C:\Program Files\Halvard\halvard.ico")) { throw "halvard.ico was not installed" }
+          $run = (Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run" -ErrorAction SilentlyContinue).HalvardTray
+          if (-not $run -or $run -notmatch "halvard-tray.exe") { throw "HKLM Run key HalvardTray is missing: $run" }
+          $msiBytes = [System.IO.File]::ReadAllBytes((Resolve-Path $msi))
+          $msiText = [System.Text.Encoding]::ASCII.GetString($msiBytes)
+          if ($msiText -notmatch "halvard-tray") { throw "Halvard-$ver.msi does not contain halvard-tray" }
+          $setupBytes = [System.IO.File]::ReadAllBytes((Resolve-Path dist\HalvardSetup.exe))
+          $setupText = [System.Text.Encoding]::ASCII.GetString($setupBytes)
+          if ($setupText -notmatch "halvard-tray") { throw "HalvardSetup.exe does not contain halvard-tray" }
+          Get-Process halvard-tray -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
           $u = Start-Process msiexec -ArgumentList "/x `"$msi`" /qn /norestart" -Wait -PassThru
           if ($u.ExitCode -ne 0) { throw "MSI uninstall failed with $($u.ExitCode)" }
       - name: Write SHA-256 checksums and the unsigned lab-soak notice

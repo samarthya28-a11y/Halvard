@@ -1,8 +1,17 @@
 [package]
 name = "halvard-svc"
-version = "0.12.1"
+version = "0.12.2"
 edition = "2021"
 description = "Halvard native Windows service, Stage A (tripwires first). Release builds use x86_64-pc-windows-msvc. See docs/25-windows-client-plan.md"
+build = "build.rs"
+
+[[bin]]
+name = "halvard-svc"
+path = "src/main.rs"
+
+[[bin]]
+name = "halvard-tray"
+path = "src/bin/halvard-tray.rs"
 
 [dependencies]
 serde_json = "1"
@@ -12,8 +21,12 @@ sha2 = "0.10"
 windows-service = "0.7"
 windows-sys = { version = "0.59", features = [
   "Win32_Foundation", "Win32_Storage_FileSystem", "Win32_System_IO", "Win32_System_Diagnostics_Etw", "Win32_System_Console", "Win32_System_Time",
-  "Win32_System_Threading", "Win32_System_LibraryLoader", "Win32_Security",
+  "Win32_System_Threading", "Win32_System_LibraryLoader", "Win32_Security", "Win32_System_Services",
+  "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging", "Win32_Graphics_Gdi",
 ] }
+
+[target.'cfg(windows)'.build-dependencies]
+winres = "0.1"
 
 [profile.release]
 opt-level = "z"

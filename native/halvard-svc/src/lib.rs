@@ -6,6 +6,7 @@ pub mod guard;
 pub mod logsink;
 pub mod place;
 pub mod replay;
+pub mod tray_alerts;
 #[cfg(windows)]
 pub mod etw;
 #[cfg(windows)]
