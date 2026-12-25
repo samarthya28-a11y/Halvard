@@ -1,6 +1,6 @@
 # Halvard handoff (read first; update after every key request)
 
-**State 2026-12-25: v0.12.1 on branch `cursor/sentinel-monolith-brand-942f` (from `main` 0.12.0).** Sentinel Monolith is the locked brand mark. Python/Rust/`Cargo.lock`/`CHANGELOG.md` versions are 0.12.1. Full picture: `docs/29-product-handoff.md`. Rules: `CLAUDE.md`. Never call Halvard ready to ship. Code signing and the 30-day soak are still open.
+**State 2026-12-25: main = v0.12.1, merged in PR #6.** Sentinel Monolith is the locked brand mark. Python/Rust/`Cargo.lock`/`CHANGELOG.md` versions are 0.12.1. Full picture: `docs/29-product-handoff.md`. Rules: `CLAUDE.md`. Never call Halvard ready to ship. Code signing and the 30-day soak are still open.
 
 **Owner lock 2026-12-25:** ship Standalone Windows Stage A (ETW + Tripwires + Console + Automated Reports) as v1.0. Defer Stage B Windows Kernel Minifilter to v2.0. Brand lock: Concept 2 — Sentinel Monolith.
 
@@ -16,17 +16,16 @@ Verified live by the owner on the lab PC at 0.9.9: ETW write/delete/rename/burst
 4. Bare double-click of `HalvardSetup.exe` or the MSI uses `C:\HalvardPilot` (created if missing), installs and starts `HalvardGuard`, places tripwires, and the setup EXE opens the local console.
 
 ## Next milestones for v1.0
-1. Merge the 0.12.1 PR after CI, including the Windows installer artifact job, is green.
-2. Owner double-click `HalvardSetup.exe` from the GitHub artifact on a Windows 10/11 lab PC and confirm UAC, `C:\HalvardPilot` tripwires, `HalvardGuard` running, and the console opening. Also confirm EULA, Sentinel Monolith wizard art, and MSVC `halvard-svc.exe`.
-3. Start/continue the 30-day soak on the two lab PCs; export `soak-report` regularly.
-4. Code signing.
+1. Owner double-click `HalvardSetup.exe` from the GitHub `main` artifact on a Windows 10/11 lab PC and confirm UAC, `C:\HalvardPilot` tripwires, `HalvardGuard` running, and the console opening. Also confirm EULA, Sentinel Monolith wizard art, and MSVC `halvard-svc.exe`.
+2. Start/continue the 30-day soak on the two lab PCs; export `soak-report` regularly.
+3. Code signing.
 
 Still open, not v1.0: Stage B minifilter (v2.0), live directory/mail/cloud connectors, outside log witness, trademark search, pricing.
 
 ## Owner Windows laptop
 ```
 git fetch origin
-git checkout cursor/sentinel-monolith-brand-942f
+git checkout main
 py -W ignore -m unittest discover -s tests
 python tools\make_brand_art.py
 cd native\halvard-svc
