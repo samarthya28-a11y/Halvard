@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.11.0 - 2026-12-25
+Unified `main` with `reconcile/pr2-and-review` (v0.10.11) and `wip/local-v0.9.9-installer` (`a989567`). This is not a shippable endpoint.
+- Kept the 0.10.11 assurance slices, review-batch classifier/PDF/Office reading, Keeper and audit privacy, Rust trust-by-path and pid reuse, mutation harness, and CI workflows.
+- Kept the 0.9.3 journal restore retry for a file Windows is briefly holding, together with the per-file rollback listing from the recovery slice.
+- Brought in HalvardSetup, the product console, attack reports, `tools/build_setup.ps1`, the brochure and whitepaper, and the Stage A ETW/guard/smoke fixes: rename-by-stem, overwrite-as-new-file counting, UTC alert timestamps, and the PowerShell `$Out` smoke-script fix.
+- Owner lock for v1.0 (2026-12-25): ship Standalone Windows Stage A (ETW + Tripwires + Console + Automated Reports). Stage B Windows Kernel Minifilter is deferred to v2.0.
+- Still open for a v1.0 release candidate: console GUI for SMTP/webhook report configuration, MSVC release build, real licence text, 30-day soak on the two lab PCs, and code signing.
+- A rename that a sensor journals after the move no longer treats the new name as an overwritten destination. Rollback was putting the encrypted `.locked` file back beside the restored original.
+- The Linux exec verdict record again names `platform`, which the privileged fanotify test reads.
+- Tests on this consolidation VM (Linux): Python 657, OK, 8 skipped in the default discover run; the same fanotify module as root: 10 tests, OK. Rust on Linux: 30 passed (conformance 7, guard 11, guard_content 8, guard_identity 4); `place` tests need Windows absolute paths; `service_config` and `suspend` compile to 0 tests off Windows. CI still runs `cargo test` on Windows.
+
 ## 0.10.11 - 2026-11-11
 Merged `claude/review-batch-2-3` onto `cursor/assurance-slices-0dae`. This is not a shippable endpoint.
 - Kept the 0.10.10 rules where the two branches overlapped: unread files stay regulated, tripwire paths use the prefix check, and the audit split keeps harmless fields public.
@@ -87,6 +98,26 @@ Slice 1 — Recovery contract (features 6 and 17). **Built** in the Python refer
 - Still a reference model. The Linux fanotify stand-in marks a dropped pending open in the journal. A Windows minifilter is not in this commit.
 
 Versioning: MAJOR.MINOR.PATCH. MINOR = a phase or feature; PATCH = fixes, docs, branding. Log every issue against the version it was found in.
+
+## 0.9.9 - 2026-11-11
+- A rename is tied to the decoy by the shared file stem (`!000-rename.xlsx` to `!000-rename.locked`) even when Windows sends only the new name and another decoy in that folder cannot be read. The live burst check spaces writes at 500 ms, because on this PC the event arrives about 2 s after the write and a faster pace finishes every file first. This is not a shippable endpoint.
+
+## 0.9.8 - 2026-11-11
+- A rename that reports only the new name still freezes the program when exactly one decoy in that folder is gone. An overwrite that arrives as a new-file event is compared with the original and counts toward the eight-file stop. This is not a shippable endpoint.
+
+## 0.9.7 - 2026-11-11
+- Daily, weekly, and monthly reports of attacks the guard stopped. Saved on the console. Mailed or posted to a webhook only when that address is configured. Guard alerts now carry a UTC timestamp.
+
+## 0.9.6 - 2026-11-11
+- The gold blade-shield mark is on the brochure cover and inside pages, and on the security whitepaper. PDFs reprinted.
+
+## 0.9.5 - 2026-11-11
+- Product brochure rewritten as a brochure: what Halvard is, the twelve features, and how it differs from CrowdStrike, SentinelOne, and Microsoft Defender. PDF reprinted beside the HTML.
+
+## 0.9.4 - 2026-11-11
+- One setup program, `HalvardSetup.exe`, for the same product as Halvard Guard: standalone on this computer, onsite console on this computer, join an onsite console, or join a console reached over the network. The console shows the guard log and enrolled computers. Brochure and security whitepaper are generated from the same facts (`publish/`).
+- The guard service is installed only from an Administrator setup, and only into a folder the operator names. This build still has no minifilter, no code signature, and no live directory, mail, or cloud connectors. It is not ready to ship.
+- The unmerged review branch that was also numbered 0.9.3 should be renumbered when it is reconciled; 0.9.4 is this installer.
 
 ## 0.9.3 - 2026-11-11
 - **Fix (found while taking a clean test count for the handoff):** on Windows a rollback could stop with `PermissionError` at the first file a virus scanner or indexer was briefly holding (the final rename of the restored file), leaving the remaining files unrestored; the full suite failed at random on it (`test_without_the_tripwire_the_same_burst_gets_through_several_files_first`, passes alone). `Journal._restore` now retries the rename (about 3 s), and a file that stays unavailable is reported in `not_restorable` ("could not be restored: ...") while the rest are restored; no temporary file is left. Two tests name the hole (`tests/test_journal_restore_retry.py`); both failed before the fix.

@@ -55,9 +55,7 @@ Python 3.11+ standard library only.
 
 ## Honest status
 
-Phases 1 to 5 are a **reference implementation of the decision, journal, action and evidence logic**, proven on Linux through a file-hook
-contract. It is not a shippable endpoint product: there is no kernel/Endpoint Security component, installer, updater, console,
-cloud control plane, asymmetric signing or key management yet. See "Not demonstrated" in `docs/07-phase1-evidence.md`.
+Phases 1 to 8 are a **reference implementation** of the decision, journal, action, and evidence logic. On Windows, Halvard Guard is a user-mode service (ETW, tripwires) installed by an MSI, and `HalvardSetup.exe` (`tools/build_setup.ps1`) adds the console: standalone, onsite, or joining a console. The brochure and security whitepaper are in `publish/`. This is not a finished endpoint: there is no minifilter, no code signature, no updater, and no live directory, mail, or cloud connector. See `publish/Halvard-Security-Whitepaper.html` and "Not demonstrated" in `docs/07-phase1-evidence.md`.
 Safe simulations only run inside a directory the customer marks as authorized.
 
 ## Running it on your own machine

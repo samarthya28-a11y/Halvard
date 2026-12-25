@@ -1,6 +1,10 @@
-# 29. Halvard: product state and handoff (2026-11-11)
+# 29. Halvard: product state and handoff (2026-12-25)
 
-For a new session, a new person, or a reviewer. The short, always-current version is `.ai/HANDOFF.md`; read that first. This file is the full picture as of **main at v0.9.3**. Halvard is a **reference model, not a shippable endpoint**; nothing here says otherwise.
+**Status 2026-12-25.** Unified `main` consolidation is complete at **0.11.0**. `reconcile/pr2-and-review` (v0.10.11) and `wip/local-v0.9.9-installer` (`a989567`) are both in this tree. Owner lock (2026-12-25): **ship Standalone Windows Stage A (ETW + Tripwires + Console + Automated Reports) as v1.0; defer Stage B Windows Kernel Minifilter to v2.0.** Next for a v1.0 RC: Console GUI for SMTP/Webhook report configuration, MSVC release build, real licence text, 30-day soak on the two lab PCs, and code signing. Halvard is a **reference model plus a Windows prototype, not a shippable endpoint**; nothing here says otherwise.
+
+For a new session, a new person, or a reviewer. The short, always-current version is `.ai/HANDOFF.md`; read that first. The sections below still describe the product map; treat the status line above as current.
+
+**Setup.** `HalvardSetup.exe` (build with `tools/build_setup.ps1`) installs the console in one of four ways: standalone, onsite console, join onsite, join a console over the network. An Administrator setup can also install Halvard Guard into one named folder. `publish/Halvard-Brochure.html` and `publish/Halvard-Security-Whitepaper.html` are generated from `src/halvard/product/documents.py`. Do not describe 0.11.0 as ready to ship.
 
 ## 1. What Halvard is
 **Halvard: Corporate Assurance Fabric.** Name: Old Norse *Hallvarðr*, "rock guardian". Working backronym: **H**osts, **A**ccounts, **L**eaks, **V**ulnerabilities, **A**I, **R**esponse, **D**eception. Tagline "Hold the line."
@@ -65,17 +69,19 @@ It is two things:
 - No pager or email integration behind coverage alerts; the board page is the notice.
 
 ## 8. Decisions waiting for the owner
-1. How to combine PR #2 (0.10.10) with my branch `claude/review-batch-2-3`: suggested, take PR #2 as the base for slices 1 to 7 and bring over only what it lacks (Rust trust by path and pid reuse, PDF and nested Office text and the faster scan, the Windows mutation harness, CI), reconciling the overlaps by hand.
+1. v1.0 scope is locked (2026-12-25): Standalone Windows Stage A. Stage B minifilter is v2.0.
 2. A professional trademark search on "Halvard" before any pilot. A review claimed a registered word mark in another class and other software users of the name; **one search could not confirm it**, so treat it as unconfirmed.
 3. Legal entity and a code-signing certificate; the real license text.
 4. Pricing model, first segment (suggested: regulated mid-market with private deployment), and the backronym (docs/24).
 
 ## 9. Next steps, in order
-1. Decide item 1 above and merge accordingly.
-2. Push the CI workflows and watch the first real Linux run (including the root fanotify lane); fix what it shows.
-3. Elevated live tests: `etw_smoke.ps1`, `msi_smoke.ps1`; confirm the wizard artwork and the finish-screen status page on screen.
-4. Stage B: the minifilter driver (journal and rollback on Windows).
-5. Signing, license, MSVC toolchain, then a 30-day pilot soak and an independent penetration test.
+1. Console GUI for SMTP/Webhook report configuration.
+2. MSVC release build.
+3. Real licence / EULA text.
+4. 30-day soak on the two lab PCs.
+5. Code signing.
+6. Watch the first GitHub CI run of the workflows now on this tree, including the Linux fanotify lane.
+Stage B minifilter stays deferred to v2.0.
 
 ## 10. Rules for working on this repository
 See `CLAUDE.md`. In short: read `.ai/HANDOFF.md` first for any request; update it after every key request; bump the version (Python, Rust and the changelog are kept in step by a test); push every commit and tag immediately; never present Halvard as ready to ship.

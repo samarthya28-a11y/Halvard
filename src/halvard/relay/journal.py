@@ -149,7 +149,10 @@ class Journal:
                     head = head or h2
                     if pre:
                         self._last_cap[self.key(path)] = (now, pre, pid)
-            if op == "rename" and dst and os.path.isfile(dst) and not (forced_note and self._excluded_note(forced_note)):
+            # Keep the destination only when this rename is about to overwrite it. A sensor that journals the
+            # rename after it has already happened sees the moved file at dst and the source gone: that dst is
+            # not a victim, and restoring it would put the encrypted name back after rollback.
+            if op == "rename" and dst and os.path.isfile(dst) and os.path.exists(path) and not (forced_note and self._excluded_note(forced_note)):
                 dst_pre, dnote, _ = self._store(dst)      # os.replace destroys the destination: keep what it held
                 if dnote: note = (note + "; " if note else "") + f"overwritten destination not kept ({dnote})"
             if forced_note and not note:

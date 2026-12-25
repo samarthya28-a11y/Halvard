@@ -131,12 +131,20 @@ impl Brain {
         let path = slashes(c.path);
         let verdict = match c.op {
             Op::Create => {
-                if let Some(a) = c.after_sample {
-                    if a.len() >= 64 && !has_magic(&a[..a.len().min(256)]) && entropy(&a[..a.len().min(4096)]) > 7.5 {
-                        self.recent_highent.entry(c.pid).or_default().push((c.now, path));
+                // An overwrite often arrives as "new file" after the bytes are already there. Compare it with the warmed original.
+                let sig = match (c.before_head, c.after_sample) {
+                    (Some(b), Some(a)) => classify(Some(b), &a[..a.len().min(4096)], false),
+                    _ => Vec::new(),
+                };
+                let verdict = self.detector.observe(c.now, c.pid, &path, &sig);
+                if verdict.is_none() {
+                    if let Some(a) = c.after_sample {
+                        if a.len() >= 64 && !has_magic(&a[..a.len().min(256)]) && entropy(&a[..a.len().min(4096)]) > 7.5 {
+                            self.recent_highent.entry(c.pid).or_default().push((c.now, path));
+                        }
                     }
                 }
-                None
+                verdict
             }
             Op::Write => {
                 let sig = match (c.before_head, c.after_sample) {

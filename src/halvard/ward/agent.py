@@ -357,7 +357,7 @@ class WardAgent:
         self.spool.append("ward.exec_verdict", "system", "system", self.device_id,
                           {"decision": v.decision, "score": round(v.score, 2), "source": v.source,
                            "reasons": v.reasons, "path": path, "sha256": __import__("hashlib").sha256(data).hexdigest(),
-                           "mode": mode, "online": self.online},
+                           "mode": mode, "online": self.online, "platform": self.bundle.platform},
                           controls=("WARD.PRE_EXECUTION_VERDICT",) + (("WARD.OFFLINE_PREVENTION",) if not self.online else ()))
         if v.decision == "block" and mode == "enforce":
             why = f"pre-execution verdict: {'; '.join(v.reasons)}"

@@ -40,6 +40,20 @@ class JournalFindings(unittest.TestCase):
         self.assertEqual(a.read_bytes(), b"ALPHA-ORIGINAL", "the renamed file comes back")
         self.assertTrue(b.exists() and b.read_bytes() == b"BRAVO-ORIGINAL-MUST-SURVIVE", f"the file that was overwritten by the rename must be restored; report={rep}")
 
+    def test_a_rename_journaled_after_the_move_does_not_put_the_new_name_back(self):
+        """A sensor sees the rename after it happened. The destination is the moved file, not a victim to restore."""
+        src = self.work / "notes.txt"; dst = self.work / "notes.txt.locked"
+        src.write_bytes(b"ORIGINAL-NOTES")
+        rid, _ = self.a.journal.before(4242, "write", str(src))
+        src.write_bytes(b"ENCRYPTED-NOTES")
+        self.a.journal.after(rid, str(src), read=False)
+        os.rename(src, dst)
+        rid, _ = self.a.journal.before(4242, "rename", str(src), str(dst))
+        self.a.journal.after(rid, str(dst), read=False)
+        rep = self.a.journal.rollback([4242])
+        self.assertEqual(src.read_bytes(), b"ORIGINAL-NOTES")
+        self.assertFalse(dst.exists(), f"the moved name must not come back; report={rep}")
+
     @unittest.skipUnless(can_symlink(), "this account may not create symbolic links")
     def test_overwriting_through_a_symlink_restores_the_target_and_keeps_the_link(self):
         """High: overwrite through a symlink, then rollback: the target stayed encrypted and the link was replaced by a regular file."""
