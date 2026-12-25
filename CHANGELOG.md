@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.12.1 - 2026-12-25
+Brand lock and unsigned Windows lab-soak RC packaging. This is not a shippable endpoint. Code signing and the 30-day soak are still open.
+- Official mark is **Concept 2 — Sentinel Monolith**: Ice Cyan / Brushed Platinum hexagonal shield, geometric H, Obsidian Navy `#0A101D`. Tracked logo files in `assets/logo/` now use that mark, including `halvard-logo-light.svg` for white pages. `tools/make_brand_art.py` regenerates the vectors and rasters; `tools/make_installer_art.ps1` rebuilds `native/installer/art` (`halvard.ico` 16–256 px, 24-bit `banner.bmp` 493×58, `dialog.bmp` 493×312, and previews).
+- Console, setup wizard, brochure, and security whitepaper use the Sentinel Monolith mark and the navy / ice-cyan palette. The brochure and whitepaper HTML in `publish/` are regenerated from `src/halvard/product/documents.py`.
+- GitHub Actions workflow `windows-release-artifacts` builds the MSVC `halvard-svc.exe`, `Halvard-0.12.1.msi`, and `HalvardSetup.exe` on `windows-latest`, smoke-installs the MSI with the default tripwire folder, then uploads those unsigned lab-soak RC files plus SHA-256 checksums. The artifacts are labelled not ready to ship until code signing and the 30-day soak complete.
+- Bare MSI and `HalvardSetup.exe` installs now use `C:\HalvardPilot` as the default tripwire folder and create it when it is missing. An empty `TRIPWIREDIRS` no longer depends on every user's Documents folder. `HalvardSetup.exe` is a self-contained one-file setup: it requests Administrator, bundles the MSVC `halvard-svc.exe` and the MSI, installs and starts `HalvardGuard`, places tripwires, and opens the local console in the browser.
+- Still open: finish the 30-day soak on the two lab PCs, and code signing. Stage B minifilter stays deferred to v2.0.
+- Tests on this VM (Linux): Python 667, OK, 8 skipped. Rust on Linux: 30 passed.
+
 ## 0.12.0 - 2026-12-25
 Step 2, v1.0 release-candidate line for Standalone Windows Stage A. This is not a shippable endpoint. Code signing and the 30-day soak are still open.
 - Console **Reports / Alert Delivery** form: webhook URL with optional auth header and secret, SMTP host/port/TLS or STARTTLS, username, password, From and To. Settings persist in `halvard.json`. The page masks saved secrets. **Send Test Report** uses the real webhook and mail path and reports validation or connection errors in plain language.

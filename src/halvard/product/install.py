@@ -8,7 +8,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from halvard.product.deploy import ProductConfig, SetupError
+from halvard.product.deploy import DEFAULT_TRIPWIRE_DIR, ProductConfig, SetupError
 
 
 def repo_root() -> Path:
@@ -27,6 +27,36 @@ def bundled_service() -> Path | None:
         if candidate.is_file():
             return candidate
     return None
+
+
+def bundled_msi() -> Path | None:
+    root = repo_root()
+    payload = root / "payload"
+    if payload.is_dir():
+        found = sorted(payload.glob("*.msi"))
+        if found:
+            return found[0]
+    dist = root / "dist"
+    if dist.is_dir():
+        found = sorted(dist.glob("Halvard-*.msi")) or sorted(dist.glob("halvard-*-x64.msi"))
+        if found:
+            return found[-1]
+    return None
+
+
+def ensure_admin() -> bool:
+    """True when setup can continue in this process. On Windows a non-admin launch asks for elevation and then exits."""
+    if sys.platform != "win32" or _is_admin():
+        return True
+    try:
+        import ctypes
+        params = " ".join(f'"{a}"' if " " in a else a for a in sys.argv[1:])
+        rc = int(ctypes.windll.shell32.ShellExecuteW(None, "runas", sys.executable, params or None, None, 1))
+    except (AttributeError, OSError, ValueError):
+        return True
+    if rc > 32:
+        return False
+    return True
 
 
 def documents_dir() -> Path:
@@ -67,7 +97,7 @@ def install_product(cfg: ProductConfig, *, docs: Path | None = None, service_exe
     result = {"ok": True, "install_dir": str(install), "data_dir": str(data), "documents": copied,
               "local_url": cfg.local_url, "deployment": cfg.deployment, "service": "not requested"}
     if cfg.install_service:
-        result["service"] = _install_service(cfg, service_exe or bundled_service())
+        result["service"] = _install_service(cfg, service_exe or bundled_service(), bundled_msi())
     if shortcuts and sys.platform == "win32":
         result["shortcut"] = _shortcut(cfg)
     (data / "install-result.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
@@ -78,18 +108,21 @@ def _run(cmd: list[str]) -> subprocess.CompletedProcess:
     return subprocess.run(cmd, capture_output=True, text=True, timeout=90)
 
 
-def _install_service(cfg: ProductConfig, exe: Path | None) -> str:
+def _install_service(cfg: ProductConfig, exe: Path | None, msi: Path | None = None) -> str:
     """Place tripwire files in the named folders, then register Halvard Guard. Needs Administrator."""
     if sys.platform != "win32":
         return "skipped: the guard service is a Windows program"
-    if exe is None or not Path(exe).is_file():
-        return "skipped: halvard-svc.exe was not next to this setup"
     if not _is_admin():
         return "not installed: an Administrator setup is required to install Halvard Guard. The console is installed."
-    for folder in cfg.guard_dirs:
+    folders = list(cfg.guard_dirs) or [DEFAULT_TRIPWIRE_DIR]
+    for folder in folders:
         Path(folder).mkdir(parents=True, exist_ok=True)
+    if msi is not None and Path(msi).is_file():
+        return _install_service_msi(Path(msi), folders)
+    if exe is None or not Path(exe).is_file():
+        return "skipped: halvard-svc.exe was not next to this setup"
     configure = [str(exe), "configure"]
-    for folder in cfg.guard_dirs:
+    for folder in folders:
         configure.extend(["--dir", str(folder)])
     try:
         placed = _run(configure)
@@ -113,7 +146,24 @@ def _install_service(cfg: ProductConfig, exe: Path | None) -> str:
     note = (done.stdout or "").strip() or "installed"
     if started.returncode != 0:
         return note + " Service was not started: " + ((started.stderr or started.stdout or "").strip())
+    if not _tripwire_paths():
+        return note + " Service is running, but no tripwire files were found."
     return note + " Service is running."
+
+
+def _install_service_msi(msi: Path, folders: list[str]) -> str:
+    dirs = ";".join(folders)
+    cmd = ["msiexec", "/i", str(msi), "/qn", "/norestart", f"TRIPWIREDIRS={dirs}"]
+    try:
+        done = subprocess.run(cmd, capture_output=True, text=True, timeout=180)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        return f"not installed: {e}"
+    if done.returncode != 0:
+        return "not installed: MSI exit " + str(done.returncode) + " " + ((done.stderr or done.stdout or "").strip())
+    paths = _tripwire_paths()
+    if not paths:
+        return "not installed: the MSI finished but no tripwire files were found"
+    return f"installed from {msi.name}. {len(paths)} tripwire file(s). Service is running."
 
 
 def _tripwire_paths() -> list[str]:

@@ -6,32 +6,32 @@
 * { box-sizing: border-box; }
 body { margin: 0; color: #14202b; background: #e7eef1; font: 15px/1.45 "Segoe UI", "Helvetica Neue", sans-serif; }
 .sheet { width: 186mm; margin: 0 auto 10mm; background: #fff; }
-.cover { background: #071426; color: #e8fffb; padding: 16mm 14mm 14mm; min-height: 250mm; }
+.cover { background: #0A101D; color: #FFFFFF; padding: 16mm 14mm 14mm; min-height: 250mm; }
 .brand { display: flex; gap: 8mm; align-items: center; }
-.runhead { display: flex; align-items: center; gap: 3mm; color: #0f6e6e; font-size: 12px; letter-spacing: .16em; margin-bottom: 4mm; }
-.kicker { color: #5eead4; letter-spacing: .22em; font-size: 12px; margin: 0; }
+.runhead { display: flex; align-items: center; gap: 3mm; color: #0284C7; font-size: 12px; letter-spacing: .16em; margin-bottom: 4mm; }
+.kicker { color: #0EA5E9; letter-spacing: .22em; font-size: 12px; margin: 0; }
 .cover h1 { font-size: 64px; letter-spacing: .08em; margin: 18mm 0 4mm; font-weight: 700; }
-.rule { width: 42mm; height: 4px; background: #ff9f1c; border: 0; margin: 0 0 8mm; }
-.tag { font-size: 18px; letter-spacing: .14em; color: #5eead4; margin: 0 0 14mm; }
+.rule { width: 42mm; height: 4px; background: #0EA5E9; border: 0; margin: 0 0 8mm; }
+.tag { font-size: 18px; letter-spacing: .14em; color: #0EA5E9; margin: 0 0 14mm; }
 .lede { font-size: 22px; line-height: 1.35; max-width: 34rem; margin: 0; }
 .cover ul { margin: 16mm 0 0; padding: 0; list-style: none; }
-.cover li { border-top: 1px solid rgba(94,234,212,.35); padding: 4mm 0; font-size: 16px; }
+.cover li { border-top: 1px solid rgba(14,165,233,.35); padding: 4mm 0; font-size: 16px; }
 .page { padding: 12mm 0 4mm; page-break-before: always; }
 h2 { font-size: 26px; margin: 0 0 4mm; }
 .intro { font-size: 17px; max-width: 42rem; }
 .outcomes { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; margin-top: 6mm; }
 .outcomes article, .feat, .place { border: 1px solid #d5dee3; border-radius: 8px; padding: 4mm; background: #fff; }
-.outcomes strong { display: block; color: #0f6e6e; margin-bottom: 1mm; }
+.outcomes strong { display: block; color: #0284C7; margin-bottom: 1mm; }
 .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3.5mm; }
-.feat span { color: #0f6e6e; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; }
+.feat span { color: #0284C7; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; }
 .feat h3, .place h3 { margin: 1mm 0; font-size: 16px; }
 .feat p, .place p, td, th { font-size: 13px; }
 .feat p, .place p { margin: 0; }
 table { width: 100%; border-collapse: collapse; margin-top: 4mm; }
-th { text-align: left; background: #071426; color: #e8fffb; padding: 2.5mm; }
+th { text-align: left; background: #0A101D; color: #FFFFFF; padding: 2.5mm; }
 td { vertical-align: top; padding: 2.5mm; border-bottom: 1px solid #e4ebef; }
 .unique { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 3mm; margin: 4mm 0 2mm; }
-.unique article { background: #f4fbfa; border-top: 4px solid #14b8a6; padding: 3mm; }
+.unique article { background: #f0f9ff; border-top: 4px solid #0EA5E9; padding: 3mm; }
 .unique strong { display: block; margin-bottom: 1mm; }
 .note { font-size: 13px; color: #3d4d58; }
 .limits { font-size: 12px; }
@@ -43,33 +43,16 @@ footer { margin-top: 6mm; color: #5c6b76; font-size: 12px; }
 </style></head><body>
 <section class="sheet cover">
 <div class="brand"><svg class="logo" width="156" height="156" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="t-cover">
-  <title id="t-cover">Halvard mark: a gold blade-shield with an H cut through it</title>
-  <defs>
-    <linearGradient id="gold-cover" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#fff1b0"/><stop offset=".35" stop-color="#ffc926"/><stop offset=".7" stop-color="#d98a00"/><stop offset="1" stop-color="#8a4b00"/>
-    </linearGradient>
-    <linearGradient id="goldH-cover" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#ffe680"/><stop offset="1" stop-color="#e59400"/>
-    </linearGradient>
-    <radialGradient id="glow-cover" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffb300" stop-opacity=".55"/><stop offset="1" stop-color="#ffb300" stop-opacity="0"/></radialGradient>
-  </defs>
-  <circle cx="256" cy="262" r="250" fill="url(#glow-cover)"/>
-  <!-- wing blades -->
-  <path d="M40 120 L150 150 L120 190 L170 210 L130 250 L176 270 L150 300 L100 270 L70 210 Z" fill="url(#gold-cover)"/>
-  <path d="M472 120 L362 150 L392 190 L342 210 L382 250 L336 270 L362 300 L412 270 L442 210 Z" fill="url(#gold-cover)"/>
-  <!-- outer shield -->
-  <path d="M256 20 L400 70 L392 270 L256 494 L120 270 L112 70 Z" fill="url(#gold-cover)"/>
-  <!-- inner shield -->
-  <path d="M256 54 L370 92 L364 262 L256 440 L148 262 L142 92 Z" fill="#0a0a0c"/>
-  <!-- crest spike -->
-  <path d="M256 54 L292 120 L256 104 L220 120 Z" fill="url(#goldH-cover)"/>
-  <!-- H as two blades and a cross-slash -->
-  <path d="M186 140 L226 140 L226 230 L286 230 L286 140 L326 140 L326 360 L286 360 L286 272 L226 272 L226 380 L186 360 Z" fill="url(#goldH-cover)"/>
-  <path d="M170 300 L342 226 L342 244 L170 318 Z" fill="#0a0a0c"/>
-  <path d="M176 306 L336 237" stroke="#fff1b0" stroke-width="3" stroke-linecap="round"/>
+  <title id="t-cover">Halvard Sentinel Monolith</title>
+  <polygon fill="#0EA5E9" points="248,28 76,128 76,232 100,256 76,280 76,384 248,484 248,448 112,368 112,280 128,256 112,232 112,144 248,64"/>
+  <polygon fill="#CBD5E1" points="264,28 436,128 436,232 412,256 436,280 436,384 264,484 264,448 400,368 400,280 384,256 400,232 400,144 264,64"/>
+  <rect x="172" y="156" width="48" height="200" fill="#0EA5E9"/>
+  <rect x="292" y="156" width="48" height="200" fill="#E2E8F0"/>
+  <polygon fill="#0EA5E9" points="220,232 340,232 220,280"/>
+  <polygon fill="#E2E8F0" points="340,232 340,280 220,280"/>
 </svg>
 <div>
-<p class="kicker">CORPORATE ASSURANCE FABRIC</p>
+<p class="kicker">CORPORATE ASSURANCE</p>
 <h1>HALVARD</h1>
 <hr class="rule">
 <p class="tag">HOLD THE LINE</p>
@@ -84,30 +67,13 @@ footer { margin-top: 6mm; color: #5c6b76; font-size: 12px; }
 </section>
 <section class="sheet page">
 <div class="runhead"><svg class="logo" width="28" height="28" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="t-p2">
-  <title id="t-p2">Halvard mark: a gold blade-shield with an H cut through it</title>
-  <defs>
-    <linearGradient id="gold-p2" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#fff1b0"/><stop offset=".35" stop-color="#ffc926"/><stop offset=".7" stop-color="#d98a00"/><stop offset="1" stop-color="#8a4b00"/>
-    </linearGradient>
-    <linearGradient id="goldH-p2" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#ffe680"/><stop offset="1" stop-color="#e59400"/>
-    </linearGradient>
-    <radialGradient id="glow-p2" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffb300" stop-opacity=".55"/><stop offset="1" stop-color="#ffb300" stop-opacity="0"/></radialGradient>
-  </defs>
-  <circle cx="256" cy="262" r="250" fill="url(#glow-p2)"/>
-  <!-- wing blades -->
-  <path d="M40 120 L150 150 L120 190 L170 210 L130 250 L176 270 L150 300 L100 270 L70 210 Z" fill="url(#gold-p2)"/>
-  <path d="M472 120 L362 150 L392 190 L342 210 L382 250 L336 270 L362 300 L412 270 L442 210 Z" fill="url(#gold-p2)"/>
-  <!-- outer shield -->
-  <path d="M256 20 L400 70 L392 270 L256 494 L120 270 L112 70 Z" fill="url(#gold-p2)"/>
-  <!-- inner shield -->
-  <path d="M256 54 L370 92 L364 262 L256 440 L148 262 L142 92 Z" fill="#0a0a0c"/>
-  <!-- crest spike -->
-  <path d="M256 54 L292 120 L256 104 L220 120 Z" fill="url(#goldH-p2)"/>
-  <!-- H as two blades and a cross-slash -->
-  <path d="M186 140 L226 140 L226 230 L286 230 L286 140 L326 140 L326 360 L286 360 L286 272 L226 272 L226 380 L186 360 Z" fill="url(#goldH-p2)"/>
-  <path d="M170 300 L342 226 L342 244 L170 318 Z" fill="#0a0a0c"/>
-  <path d="M176 306 L336 237" stroke="#fff1b0" stroke-width="3" stroke-linecap="round"/>
+  <title id="t-p2">Halvard Sentinel Monolith</title>
+  <polygon fill="#0EA5E9" points="248,28 76,128 76,232 100,256 76,280 76,384 248,484 248,448 112,368 112,280 128,256 112,232 112,144 248,64"/>
+  <polygon fill="#334155" points="264,28 436,128 436,232 412,256 436,280 436,384 264,484 264,448 400,368 400,280 384,256 400,232 400,144 264,64"/>
+  <rect x="172" y="156" width="48" height="200" fill="#0EA5E9"/>
+  <rect x="292" y="156" width="48" height="200" fill="#0F172A"/>
+  <polygon fill="#0EA5E9" points="220,232 340,232 220,280"/>
+  <polygon fill="#0F172A" points="340,232 340,280 220,280"/>
 </svg>
 <span>HALVARD</span></div>
 <h2>The product</h2>
@@ -124,30 +90,13 @@ footer { margin-top: 6mm; color: #5c6b76; font-size: 12px; }
 </section>
 <section class="sheet page">
 <div class="runhead"><svg class="logo" width="28" height="28" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="t-p3">
-  <title id="t-p3">Halvard mark: a gold blade-shield with an H cut through it</title>
-  <defs>
-    <linearGradient id="gold-p3" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#fff1b0"/><stop offset=".35" stop-color="#ffc926"/><stop offset=".7" stop-color="#d98a00"/><stop offset="1" stop-color="#8a4b00"/>
-    </linearGradient>
-    <linearGradient id="goldH-p3" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#ffe680"/><stop offset="1" stop-color="#e59400"/>
-    </linearGradient>
-    <radialGradient id="glow-p3" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffb300" stop-opacity=".55"/><stop offset="1" stop-color="#ffb300" stop-opacity="0"/></radialGradient>
-  </defs>
-  <circle cx="256" cy="262" r="250" fill="url(#glow-p3)"/>
-  <!-- wing blades -->
-  <path d="M40 120 L150 150 L120 190 L170 210 L130 250 L176 270 L150 300 L100 270 L70 210 Z" fill="url(#gold-p3)"/>
-  <path d="M472 120 L362 150 L392 190 L342 210 L382 250 L336 270 L362 300 L412 270 L442 210 Z" fill="url(#gold-p3)"/>
-  <!-- outer shield -->
-  <path d="M256 20 L400 70 L392 270 L256 494 L120 270 L112 70 Z" fill="url(#gold-p3)"/>
-  <!-- inner shield -->
-  <path d="M256 54 L370 92 L364 262 L256 440 L148 262 L142 92 Z" fill="#0a0a0c"/>
-  <!-- crest spike -->
-  <path d="M256 54 L292 120 L256 104 L220 120 Z" fill="url(#goldH-p3)"/>
-  <!-- H as two blades and a cross-slash -->
-  <path d="M186 140 L226 140 L226 230 L286 230 L286 140 L326 140 L326 360 L286 360 L286 272 L226 272 L226 380 L186 360 Z" fill="url(#goldH-p3)"/>
-  <path d="M170 300 L342 226 L342 244 L170 318 Z" fill="#0a0a0c"/>
-  <path d="M176 306 L336 237" stroke="#fff1b0" stroke-width="3" stroke-linecap="round"/>
+  <title id="t-p3">Halvard Sentinel Monolith</title>
+  <polygon fill="#0EA5E9" points="248,28 76,128 76,232 100,256 76,280 76,384 248,484 248,448 112,368 112,280 128,256 112,232 112,144 248,64"/>
+  <polygon fill="#334155" points="264,28 436,128 436,232 412,256 436,280 436,384 264,484 264,448 400,368 400,280 384,256 400,232 400,144 264,64"/>
+  <rect x="172" y="156" width="48" height="200" fill="#0EA5E9"/>
+  <rect x="292" y="156" width="48" height="200" fill="#0F172A"/>
+  <polygon fill="#0EA5E9" points="220,232 340,232 220,280"/>
+  <polygon fill="#0F172A" points="340,232 340,280 220,280"/>
 </svg>
 <span>HALVARD</span></div>
 <h2>Key features</h2>
@@ -156,30 +105,13 @@ footer { margin-top: 6mm; color: #5c6b76; font-size: 12px; }
 </section>
 <section class="sheet page">
 <div class="runhead"><svg class="logo" width="28" height="28" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="t-p4">
-  <title id="t-p4">Halvard mark: a gold blade-shield with an H cut through it</title>
-  <defs>
-    <linearGradient id="gold-p4" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#fff1b0"/><stop offset=".35" stop-color="#ffc926"/><stop offset=".7" stop-color="#d98a00"/><stop offset="1" stop-color="#8a4b00"/>
-    </linearGradient>
-    <linearGradient id="goldH-p4" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#ffe680"/><stop offset="1" stop-color="#e59400"/>
-    </linearGradient>
-    <radialGradient id="glow-p4" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffb300" stop-opacity=".55"/><stop offset="1" stop-color="#ffb300" stop-opacity="0"/></radialGradient>
-  </defs>
-  <circle cx="256" cy="262" r="250" fill="url(#glow-p4)"/>
-  <!-- wing blades -->
-  <path d="M40 120 L150 150 L120 190 L170 210 L130 250 L176 270 L150 300 L100 270 L70 210 Z" fill="url(#gold-p4)"/>
-  <path d="M472 120 L362 150 L392 190 L342 210 L382 250 L336 270 L362 300 L412 270 L442 210 Z" fill="url(#gold-p4)"/>
-  <!-- outer shield -->
-  <path d="M256 20 L400 70 L392 270 L256 494 L120 270 L112 70 Z" fill="url(#gold-p4)"/>
-  <!-- inner shield -->
-  <path d="M256 54 L370 92 L364 262 L256 440 L148 262 L142 92 Z" fill="#0a0a0c"/>
-  <!-- crest spike -->
-  <path d="M256 54 L292 120 L256 104 L220 120 Z" fill="url(#goldH-p4)"/>
-  <!-- H as two blades and a cross-slash -->
-  <path d="M186 140 L226 140 L226 230 L286 230 L286 140 L326 140 L326 360 L286 360 L286 272 L226 272 L226 380 L186 360 Z" fill="url(#goldH-p4)"/>
-  <path d="M170 300 L342 226 L342 244 L170 318 Z" fill="#0a0a0c"/>
-  <path d="M176 306 L336 237" stroke="#fff1b0" stroke-width="3" stroke-linecap="round"/>
+  <title id="t-p4">Halvard Sentinel Monolith</title>
+  <polygon fill="#0EA5E9" points="248,28 76,128 76,232 100,256 76,280 76,384 248,484 248,448 112,368 112,280 128,256 112,232 112,144 248,64"/>
+  <polygon fill="#334155" points="264,28 436,128 436,232 412,256 436,280 436,384 264,484 264,448 400,368 400,280 384,256 400,232 400,144 264,64"/>
+  <rect x="172" y="156" width="48" height="200" fill="#0EA5E9"/>
+  <rect x="292" y="156" width="48" height="200" fill="#0F172A"/>
+  <polygon fill="#0EA5E9" points="220,232 340,232 220,280"/>
+  <polygon fill="#0F172A" points="340,232 340,280 220,280"/>
 </svg>
 <span>HALVARD</span></div>
 <h2>What makes Halvard different</h2>
@@ -199,38 +131,21 @@ footer { margin-top: 6mm; color: #5c6b76; font-size: 12px; }
 </section>
 <section class="sheet page">
 <div class="runhead"><svg class="logo" width="28" height="28" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="t-p5">
-  <title id="t-p5">Halvard mark: a gold blade-shield with an H cut through it</title>
-  <defs>
-    <linearGradient id="gold-p5" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#fff1b0"/><stop offset=".35" stop-color="#ffc926"/><stop offset=".7" stop-color="#d98a00"/><stop offset="1" stop-color="#8a4b00"/>
-    </linearGradient>
-    <linearGradient id="goldH-p5" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#ffe680"/><stop offset="1" stop-color="#e59400"/>
-    </linearGradient>
-    <radialGradient id="glow-p5" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffb300" stop-opacity=".55"/><stop offset="1" stop-color="#ffb300" stop-opacity="0"/></radialGradient>
-  </defs>
-  <circle cx="256" cy="262" r="250" fill="url(#glow-p5)"/>
-  <!-- wing blades -->
-  <path d="M40 120 L150 150 L120 190 L170 210 L130 250 L176 270 L150 300 L100 270 L70 210 Z" fill="url(#gold-p5)"/>
-  <path d="M472 120 L362 150 L392 190 L342 210 L382 250 L336 270 L362 300 L412 270 L442 210 Z" fill="url(#gold-p5)"/>
-  <!-- outer shield -->
-  <path d="M256 20 L400 70 L392 270 L256 494 L120 270 L112 70 Z" fill="url(#gold-p5)"/>
-  <!-- inner shield -->
-  <path d="M256 54 L370 92 L364 262 L256 440 L148 262 L142 92 Z" fill="#0a0a0c"/>
-  <!-- crest spike -->
-  <path d="M256 54 L292 120 L256 104 L220 120 Z" fill="url(#goldH-p5)"/>
-  <!-- H as two blades and a cross-slash -->
-  <path d="M186 140 L226 140 L226 230 L286 230 L286 140 L326 140 L326 360 L286 360 L286 272 L226 272 L226 380 L186 360 Z" fill="url(#goldH-p5)"/>
-  <path d="M170 300 L342 226 L342 244 L170 318 Z" fill="#0a0a0c"/>
-  <path d="M176 306 L336 237" stroke="#fff1b0" stroke-width="3" stroke-linecap="round"/>
+  <title id="t-p5">Halvard Sentinel Monolith</title>
+  <polygon fill="#0EA5E9" points="248,28 76,128 76,232 100,256 76,280 76,384 248,484 248,448 112,368 112,280 128,256 112,232 112,144 248,64"/>
+  <polygon fill="#334155" points="264,28 436,128 436,232 412,256 436,280 436,384 264,484 264,448 400,368 400,280 384,256 400,232 400,144 264,64"/>
+  <rect x="172" y="156" width="48" height="200" fill="#0EA5E9"/>
+  <rect x="292" y="156" width="48" height="200" fill="#0F172A"/>
+  <polygon fill="#0EA5E9" points="220,232 340,232 220,280"/>
+  <polygon fill="#0F172A" points="340,232 340,280 220,280"/>
 </svg>
 <span>HALVARD</span></div>
 <h2>Where you run it</h2>
 <p class="intro">The same setup, HalvardSetup.exe, asks which placement this computer is. A PC and a server use the same choices.</p>
 <div class="grid"><article class='place'><h3>Standalone on this computer</h3><p>This computer protects itself and keeps the console on itself. Heartbeats stay on this machine.</p></article><article class='place'><h3>Onsite console on this computer</h3><p>This computer is the console for the site. Other PCs and servers join it over the local network.</p></article><article class='place'><h3>Join an onsite console</h3><p>This computer is an endpoint. It reports to a Halvard console running on a server you operate.</p></article><article class='place'><h3>Join a cloud console</h3><p>This computer is an endpoint. It reports to a Halvard console reached over the network.</p></article></div>
 <h2>This edition</h2>
-<p class="note">Version 0.12.0. On Windows, Halvard Guard is the resident sensor: tripwires and a freeze when a program starts overwriting documents in bulk. Identity, mail, cloud, and the other engines above are in this product and covered by tests. This edition does not yet connect them to a live directory, mailbox, or cloud account. The security whitepaper is the longer account. Read the limits before a pilot.</p>
+<p class="note">Version 0.12.1. On Windows, Halvard Guard is the resident sensor: tripwires and a freeze when a program starts overwriting documents in bulk. Identity, mail, cloud, and the other engines above are in this product and covered by tests. This edition does not yet connect them to a live directory, mailbox, or cloud account. The security whitepaper is the longer account. Read the limits before a pilot.</p>
 <ul class="limits"><li>This build is a prototype. It is not a certified product, the files are unsigned, and it is not ready to ship as a finished endpoint.</li><li>The Windows guard sees writes after they happen. A fast burst can change some files before a freeze.</li><li>There is no filesystem minifilter, so this build has no byte-for-byte rollback on Windows.</li><li>The guard stops a burst of 8 distinct files inside 30 seconds. Seven files, or a slow burn, are not stopped.</li><li>Default antivirus trust is the image path under a Defender folder. A name the owner types in --trust is still trusted in any folder.</li><li>The console speaks HTTP. Keep an onsite console on a trusted network, or put a TLS proxy in front of it. Do not publish this console to the internet as it is.</li><li>Signet, Courier, Atlas, Vaultline, Glass, Lumen, Harbor, and Keeper are tested reference engines in this same product. This setup does not connect them to a live directory, mail service, cloud account, or network tap.</li><li>A log that lives only on the computer cannot prove itself to someone outside it. An outside witness is not built.</li><li>Keys in the reference engines are HMAC stand-ins, not a customer key-management service.</li></ul>
-<footer>Halvard 0.12.0. Alpha Web Innovations Pvt. Ltd. Product brochure. Prototype build. Not a certification, not a signed release, and not a statement that the product is ready to ship.</footer>
+<footer>Halvard 0.12.1. Alpha Web Innovations Pvt. Ltd. Product brochure. Prototype build. Not a certification, not a signed release, and not a statement that the product is ready to ship.</footer>
 </section>
 </body></html>

@@ -125,7 +125,7 @@ fn main() {
                 let mut it = args[1..].iter();
                 while let Some(a) = it.next() {
                     match a.as_str() {
-                        // --dirs "C:\a;D:\b" (semicolon list, as the MSI property passes it; empty means every user's Documents)
+                        // --dirs "C:\a;D:\b" (semicolon list, as the MSI property passes it; empty means C:\HalvardPilot)
                         "--dirs" => dirs.extend(it.next().map(|v| v.split(';').filter(|x| !x.trim().is_empty()).map(|x| x.trim().to_string()).collect::<Vec<_>>()).unwrap_or_default()),
                         "--dir" => dirs.extend(it.next().cloned()),
                         "--trust" => trust.extend(it.next().cloned()),

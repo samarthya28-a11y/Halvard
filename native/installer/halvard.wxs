@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   Halvard Guard installer (WiX 5). Per-machine: installing needs Administrator (UAC prompt, or an elevated shell for silent installs).
-  Silent:   msiexec /i halvard-<ver>-x64.msi /qn /l*v install.log [TRIPWIREDIRS="C:\Users\a\Documents;D:\Shares"]
-  Remove:   msiexec /x halvard-<ver>-x64.msi /qn
-  TRIPWIREDIRS (optional, semicolon list): folders that get decoy files. Empty = every user's Documents folder.
+  Silent:   msiexec /i Halvard-<ver>.msi /qn /l*v install.log [TRIPWIREDIRS="C:\HalvardPilot"]
+  Remove:   msiexec /x Halvard-<ver>.msi /qn
+  TRIPWIREDIRS (optional, semicolon list): folders that get decoy files. Default = C:\HalvardPilot, created if missing.
 -->
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util" xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
   <Package Name="Halvard Guard" Manufacturer="Alpha Web Innovations Pvt. Ltd." Version="$(Version)" UpgradeCode="6B2F3C5E-8A14-4D5B-9E71-3F0C2A9D4B18"
@@ -14,7 +14,7 @@
     <MajorUpgrade DowngradeErrorMessage="A newer version of Halvard Guard is already installed." />
     <MediaTemplate EmbedCab="yes" />
 
-    <Property Id="TRIPWIREDIRS" Secure="yes" />
+    <Property Id="TRIPWIREDIRS" Value="C:\HalvardPilot" Secure="yes" />
 
     <!-- the wizard: license + Install, progress, finish. Silent installs (/qn) skip it entirely. -->
     <WixVariable Id="WixUILicenseRtf" Value="license.rtf" />

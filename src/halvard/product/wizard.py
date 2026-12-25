@@ -12,6 +12,10 @@ from halvard.product.install import documents_dir, install_product
 
 
 def run_wizard() -> int:
+    if sys.platform == "win32":
+        from halvard.product.install import ensure_admin
+        if not ensure_admin():
+            return 0
     Wizard().mainloop()
     return 0
 
@@ -22,7 +26,7 @@ class Wizard(tk.Tk):
         self.title("Halvard Setup")
         self.geometry("760x520")
         self.minsize(720, 500)
-        self.configure(bg="#f4f7f8")
+        self.configure(bg="#f8fafc")
         try:
             ttk.Style().theme_use("vista")
         except tk.TclError:
@@ -40,10 +44,10 @@ class Wizard(tk.Tk):
             "accept": tk.BooleanVar(value=False),
         }
         self._default_dirs()
-        header = tk.Frame(self, bg="#071426", height=72)
+        header = tk.Frame(self, bg="#0A101D", height=72)
         header.pack(fill="x")
-        tk.Label(header, text="HALVARD", fg="#5eead4", bg="#071426", font=("Segoe UI", 11)).pack(anchor="w", padx=18, pady=(12, 0))
-        self.heading = tk.Label(header, text="Setup", fg="#e8fffb", bg="#071426", font=("Segoe UI", 16))
+        tk.Label(header, text="HALVARD", fg="#0EA5E9", bg="#0A101D", font=("Segoe UI", 11)).pack(anchor="w", padx=18, pady=(12, 0))
+        self.heading = tk.Label(header, text="Setup", fg="#FFFFFF", bg="#0A101D", font=("Segoe UI", 16))
         self.heading.pack(anchor="w", padx=18)
         self.body = ttk.Frame(self, padding=16)
         self.body.pack(fill="both", expand=True)
@@ -63,8 +67,8 @@ class Wizard(tk.Tk):
         local = os.environ.get("LOCALAPPDATA") or os.path.expanduser("~")
         self.install_dir = os.path.join(local, "Programs", "Halvard")
         self.data_dir = os.path.join(local, "Halvard")
-        docs = os.path.join(os.path.expanduser("~"), "Documents", "Halvard Guard")
-        self.vars["protect"].set(docs)
+        from halvard.product.deploy import DEFAULT_TRIPWIRE_DIR
+        self.vars["protect"].set(DEFAULT_TRIPWIRE_DIR)
 
     def _clear(self):
         for child in self.body.winfo_children():
@@ -109,7 +113,7 @@ class Wizard(tk.Tk):
 
     def _folder(self):
         ttk.Label(self.body, wraplength=680, text=(
-            "Halvard Guard places tripwire files in one folder you name. It does not use every Documents folder unless you point it there yourself."
+            "Halvard Guard places tripwire files in one folder. The default is C:\\HalvardPilot, created if it is missing. You can choose another folder."
         )).pack(anchor="w")
         ttk.Entry(self.body, textvariable=self.vars["protect"], width=70).pack(anchor="w", pady=8)
         ttk.Button(self.body, text="Browse", command=self._browse).pack(anchor="w")
