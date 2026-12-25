@@ -1,6 +1,6 @@
 # Halvard handoff (read first; update after every key request)
 
-**State 2026-12-25: v0.12.2 on branch `cursor/halvard-tray-alerts-8516` (from `main` 0.12.1).** Sentinel Monolith is the locked brand mark. Python/Rust/`Cargo.lock`/`CHANGELOG.md` versions are 0.12.2. Full picture: `docs/29-product-handoff.md`. Rules: `CLAUDE.md`. Never call Halvard ready to ship. Code signing and the 30-day soak are still open.
+**State 2026-12-25: v0.12.2 merged on `main` ([PR #9](https://github.com/samarthya28-a11y/Halvard/pull/9)).** Sentinel Monolith is the locked brand mark. Python/Rust/`Cargo.lock`/`CHANGELOG.md` versions are 0.12.2. Full picture: `docs/29-product-handoff.md`. Rules: `CLAUDE.md`. Never call Halvard ready to ship. Code signing and the 30-day soak are still open.
 
 **Owner lock 2026-12-25:** ship Standalone Windows Stage A (ETW + Tripwires + Console + Automated Reports) as v1.0. Defer Stage B Windows Kernel Minifilter to v2.0. Brand lock: Concept 2 — Sentinel Monolith.
 
@@ -16,17 +16,15 @@ Verified live by the owner on the lab PC at 0.9.9: ETW write/delete/rename/burst
 4. Version 0.12.2. Still an unsigned lab-soak RC, not ready to ship.
 
 ## Next milestones for v1.0
-1. Merge [PR #9](https://github.com/samarthya28-a11y/Halvard/pull/9). CI on `44c5ab2` is green, including `windows-release-artifacts`.
-2. Owner double-click `HalvardSetup.exe` from the GitHub artifact on a Windows 10/11 lab PC and confirm UAC, `C:\HalvardPilot` tripwires, `HalvardGuard` running, the Sentinel Monolith tray icon, a test pop-up, and a real freeze/tamper pop-up. Also confirm EULA, wizard art, and MSVC `halvard-svc.exe`.
-3. Start/continue the 30-day soak on the two lab PCs; export `soak-report` regularly.
-4. Code signing.
-
+1. Owner double-click `HalvardSetup.exe` from the GitHub `windows-release-artifacts` job on `main` (unsigned lab-soak RC) on a Windows 10/11 lab PC and confirm UAC, `C:\HalvardPilot` tripwires, `HalvardGuard` running, the Sentinel Monolith tray icon, a test pop-up, and a real freeze/tamper pop-up. Also confirm EULA, wizard art, and MSVC `halvard-svc.exe`.
+2. Start/continue the 30-day soak on the two lab PCs; export `soak-report` regularly.
+3. Code signing.
 Still open, not v1.0: Stage B minifilter (v2.0), live directory/mail/cloud connectors, outside log witness, trademark search, pricing.
 
 ## Owner Windows laptop
 ```
 git fetch origin
-git checkout cursor/halvard-tray-alerts-8516
+git checkout main
 py -W ignore -m unittest discover -s tests
 python tools\make_brand_art.py
 cd native\halvard-svc
