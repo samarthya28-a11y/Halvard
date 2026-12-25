@@ -15,3 +15,5 @@ native/installer/art/edge.err.txt
 /halvard-*/
 /Halvard-review/
 /Halvard-pristine/
+.mut-tmp/
+*.spec
