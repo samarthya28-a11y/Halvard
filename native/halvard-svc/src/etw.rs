@@ -20,6 +20,10 @@ const SESSION: &str = "HalvardGuard";
 const KEYWORDS: u64 = 0x80 | 0x200 | 0x400 | 0x800 | 0x1000; // create | write | delete | rename | create-new-file
 const PROVIDER: GUID = GUID { data1: 0xEDD08927, data2: 0x9CC4, data3: 0x4E65, data4: [0xB9, 0x70, 0xC2, 0x56, 0x0F, 0xB5, 0xC2, 0x89] };
 
+fn unix_secs() -> u64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0)
+}
+
 struct State {
     guard: Guard,
     t0: Instant,
@@ -209,8 +213,8 @@ unsafe extern "system" fn on_record(rec: *mut EVENT_RECORD) {
         let frozen = suspend::suspend(f.pid);
         let kind = if f.reason.starts_with("bulk encryption") { "bulk_encryption" } else { "tripwire" };
         crate::logsink::emit(&format!(
-            "{{\"alert\":\"{kind}\",\"pid\":{},\"process\":{:?},\"path\":{:?},\"op\":\"{:?}\",\"frozen\":{},\"error\":{:?},\"reason\":{:?},\"t_ms\":{}}}",
-            f.pid, f.process, f.path, f.op, frozen.is_ok(), frozen.err().unwrap_or_default(), f.reason, st.t0.elapsed().as_millis()
+            "{{\"alert\":\"{kind}\",\"pid\":{},\"process\":{:?},\"path\":{:?},\"op\":\"{:?}\",\"frozen\":{},\"error\":{:?},\"reason\":{:?},\"t_ms\":{},\"ts\":{}}}",
+            f.pid, f.process, f.path, f.op, frozen.is_ok(), frozen.err().unwrap_or_default(), f.reason, st.t0.elapsed().as_millis(), unix_secs()
         ));
     }
 }

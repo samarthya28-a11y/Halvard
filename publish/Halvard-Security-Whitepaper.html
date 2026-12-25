@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Halvard security whitepaper</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+body { margin:0; color:#14202b; background:#f7fafb; font:17px/1.5 "Segoe UI", "Helvetica Neue", sans-serif; }
+header { background:#071426; color:#e8fffb; padding:28px 8vw 24px; }
+header .brandline { display:flex; gap:16px; align-items:center; }
+header .mark { color:#5eead4; letter-spacing:.18em; font-size:13px; }
+h1 { font-weight:650; letter-spacing:.04em; margin:8px 0; }
+header p { max-width:40rem; color:#d5fff6; }
+main { max-width:46rem; margin:0 auto; padding:28px 20px 64px; }
+h2 { margin-top:2rem; }
+.card, .limit { background:#fff; border:1px solid #d5dee3; border-radius:10px; padding:14px 16px; margin:10px 0; }
+.limit { border-left:4px solid #ff9f1c; }
+table { width:100%; border-collapse:collapse; background:#fff; }
+td, th { text-align:left; vertical-align:top; padding:8px 10px; border-bottom:1px solid #e4ebef; }
+footer { color:#5c6b76; font-size:14px; margin-top:2rem; }
+@media print { body { background:#fff; } header, .logo { -webkit-print-color-adjust:exact; print-color-adjust:exact; } }
+</style></head><body>
+<header><div class="brandline"><svg class="logo" width="84" height="84" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="t-paper">
+  <title id="t-paper">Halvard mark: a gold blade-shield with an H cut through it</title>
+  <defs>
+    <linearGradient id="gold-paper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff1b0"/><stop offset=".35" stop-color="#ffc926"/><stop offset=".7" stop-color="#d98a00"/><stop offset="1" stop-color="#8a4b00"/>
+    </linearGradient>
+    <linearGradient id="goldH-paper" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffe680"/><stop offset="1" stop-color="#e59400"/>
+    </linearGradient>
+    <radialGradient id="glow-paper" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffb300" stop-opacity=".55"/><stop offset="1" stop-color="#ffb300" stop-opacity="0"/></radialGradient>
+  </defs>
+  <circle cx="256" cy="262" r="250" fill="url(#glow-paper)"/>
+  <!-- wing blades -->
+  <path d="M40 120 L150 150 L120 190 L170 210 L130 250 L176 270 L150 300 L100 270 L70 210 Z" fill="url(#gold-paper)"/>
+  <path d="M472 120 L362 150 L392 190 L342 210 L382 250 L336 270 L362 300 L412 270 L442 210 Z" fill="url(#gold-paper)"/>
+  <!-- outer shield -->
+  <path d="M256 20 L400 70 L392 270 L256 494 L120 270 L112 70 Z" fill="url(#gold-paper)"/>
+  <!-- inner shield -->
+  <path d="M256 54 L370 92 L364 262 L256 440 L148 262 L142 92 Z" fill="#0a0a0c"/>
+  <!-- crest spike -->
+  <path d="M256 54 L292 120 L256 104 L220 120 Z" fill="url(#goldH-paper)"/>
+  <!-- H as two blades and a cross-slash -->
+  <path d="M186 140 L226 140 L226 230 L286 230 L286 140 L326 140 L326 360 L286 360 L286 272 L226 272 L226 380 L186 360 Z" fill="url(#goldH-paper)"/>
+  <path d="M170 300 L342 226 L342 244 L170 318 Z" fill="#0a0a0c"/>
+  <path d="M176 306 L336 237" stroke="#fff1b0" stroke-width="3" stroke-linecap="round"/>
+</svg>
+<div>
+<div class="mark">HALVARD · CORPORATE ASSURANCE FABRIC</div>
+<h1>Halvard security whitepaper</h1><p>How this build is put together, what it will stop, and what it will not claim.</p></div></div></header>
+<main><p>Security whitepaper · version 0.9.9</p>
+
+<h2>1. What this paper is</h2>
+<p>This is the security description of Halvard 0.9.9, the build a person installs with HalvardSetup.exe. It covers the Windows guard, the console, and the reference engines that ship in the same tree. It is not a certification report, a penetration-test report, or a claim that the product is ready to ship.</p>
+<h2>2. The pieces</h2>
+<p>Module names in this product: Ward, Relay, Ledger, Signet, Courier, Atlas, Vaultline, Glass, Lumen, Hearth, Harbor, Keeper.</p>
+<table>
+<tr><th>Piece</th><th>Where it runs</th><th>What it is allowed to do</th></tr>
+<tr><td>Halvard Guard</td><td>Windows service on the PC or server</td><td>Watch configured tripwire files through ETW and freeze the writing program. It sees the write after it has happened.</td></tr>
+<tr><td>Console</td><td>This computer (standalone or onsite) or a console you join</td><td>Show guard alerts, enroll other computers, and store an enrollment token and device secrets on disk.</td></tr>
+<tr><td>Reference engines</td><td>Same source tree, exercised by the test suite</td><td>Decide identity, mail, cloud, data-loss, exposure, AI, and multi-tenant cases against labelled models. They do not call your live systems in this build.</td></tr>
+<tr><td>Ledger</td><td>On the device and in the reference control plane</td><td>Append a hash-chained record. The seal in this build is HMAC, not a customer-managed key.</td></tr>
+</table>
+<h2>3. Deployment</h2>
+<p><strong>Standalone on this computer.</strong> This computer protects itself and keeps the console on itself. Heartbeats stay on this machine.</p><p><strong>Onsite console on this computer.</strong> This computer is the console for the site. Other PCs and servers join it over the local network.</p><p><strong>Join an onsite console.</strong> This computer is an endpoint. It reports to a Halvard console running on a server you operate.</p><p><strong>Join a cloud console.</strong> This computer is an endpoint. It reports to a Halvard console reached over the network.</p>
+<p><strong>Standalone.</strong> The console listens only on 127.0.0.1. Nothing in this mode is sent to another machine.</p>
+<p><strong>Onsite console.</strong> The console listens on the network so other computers can enroll. The operator opens it with an admin token. Traffic is HTTP. Put it on a trusted network or behind TLS you terminate yourself.</p>
+<p><strong>Join onsite / join cloud.</strong> The endpoint stores the console address and the enrollment token and sends heartbeats there. "Cloud" in this build means a console you reach over the network. Halvard does not operate a hosted console for you in this build.</p>
+<p>Offline prevention stays on the computer. A missing console does not switch the guard off.</p>
+<h2>4. What the guard will and will not stop</h2>
+<p>Stage A reads ETW after the filesystem has accepted the write. The service can freeze the process that touched a tripwire or that crossed the bulk-encryption rule. It cannot roll the file bytes back, because that needs a minifilter driver and that driver is not in this build. A file the guard has never seen gives no "signature destroyed" signal. The rule fires at 8 distinct files inside 30 seconds. Trust is the process name, so a program that adopts a trusted name is treated as trusted.</p>
+<h2>5. Console trust</h2>
+<p>Enrollment requires the token created at setup. After that, the console stores a per-device secret and later heartbeats must present it. Comparison is constant-time. The standalone console accepts the local user on loopback and does not ask for the admin token. A console bound to the network refuses the dashboard until the admin token is posted, and then keeps it in an HttpOnly cookie. Device secrets and tokens are files in the data folder of the account that installed Halvard. Protect that folder as you would a password.</p>
+<p>The console does not receive document contents, keystrokes, webcam, or microphone audio. Guard alerts carry the process, the operation, and the path the service already wrote to its log.</p>
+<p>Once a day, once a week, and once a month the console writes a report of attacks the guard stopped and attacks it saw but did not stop. The report stays on this computer and is shown under Attack reports. It is mailed or posted to a webhook only when those addresses are filled in. Log lines that have no clock are left out of the totals.</p>
+<h2>6. Limits</h2>
+<div class="limit"><ul><li>This build is a prototype. It is not a certified product, the files are unsigned, and it is not ready to ship as a finished endpoint.</li><li>The Windows guard sees writes after they happen. A fast burst can change some files before a freeze.</li><li>There is no filesystem minifilter, so this build has no byte-for-byte rollback on Windows.</li><li>The guard stops a burst of 8 distinct files inside 30 seconds. Seven files, or a slow burn, are not stopped.</li><li>A program is trusted by its file name. Another program can use the same name.</li><li>The console speaks HTTP. Keep an onsite console on a trusted network, or put a TLS proxy in front of it. Do not publish this console to the internet as it is.</li><li>Signet, Courier, Atlas, Vaultline, Glass, Lumen, Harbor, and Keeper are tested reference engines in this same product. This setup does not connect them to a live directory, mail service, cloud account, or network tap.</li><li>A log that lives only on the computer cannot prove itself to someone outside it. An outside witness is not built.</li><li>Keys in the reference engines are HMAC stand-ins, not a customer key-management service.</li></ul></div>
+<h2>7. What has been tested, and what has not</h2>
+<p>The Python suite on Windows for this build is 549 tests, 4 skipped. That count includes the setup and console tests. The Rust guard's unit tests passed at v0.9.3 (38) and the service version is kept in step; this installer does not by itself re-prove the ETW path. On this product line the owner has watched the ETW write path freeze a fake attacker and has installed, started, killed, restarted, stopped, and removed the service. Not yet seen live: ETW delete and rename, the bulk detector on a live burst, the MSI smoke script, reboot start, a long soak, and running beside other security products. The Linux fanotify sensor has not been run in CI. This whitepaper does not turn those gaps into a pass.</p>
+<h2>8. Still open</h2>
+<p>Combining the unmerged review branches, a Linux CI run, elevated smoke tests, the minifilter, a code-signing certificate, a legal entity, the real licence text, and a trademark search on the name Halvard. None of those are done by installing this EXE.</p>
+
+<footer>Halvard 0.9.9. Prototype build. Not a certification, not a signed release, and not a statement that the product is ready to ship.</footer>
+</main></body></html>

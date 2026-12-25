@@ -1,0 +1,275 @@
+"""Operator console for this build. Loopback for standalone. Token login when it listens on the network.
+
+The console shows the guard's log and enrolled endpoints. It does not freeze processes and it does not open a firewall.
+"""
+from __future__ import annotations
+
+import json
+import secrets
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import parse_qs, urlparse
+
+from halvard import __version__
+from halvard.product.deploy import LABELS, LIMITS, MODULES, ProductConfig
+from halvard.product.guardstatus import snapshot
+
+_DEVICE_OK = __import__("re").compile(r"^[A-Za-z0-9._-]{4,64}$")
+
+
+class ConsoleState:
+    def __init__(self, path: Path, cfg: ProductConfig):
+        self.path, self.cfg = Path(path), cfg
+        self._lock = threading.Lock()
+        self.data = {"devices": {}}
+        if self.path.exists():
+            try:
+                loaded = json.loads(self.path.read_text(encoding="utf-8"))
+                if isinstance(loaded, dict) and isinstance(loaded.get("devices"), dict):
+                    self.data = loaded
+            except (OSError, ValueError):
+                pass
+
+    def _save(self):
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = self.path.with_suffix(".json.tmp")
+        tmp.write_text(json.dumps(self.data, indent=2), encoding="utf-8")
+        tmp.replace(self.path)
+
+    def enroll(self, token: str, device_id: str, name: str, kind: str, deployment: str) -> dict:
+        if not secrets.compare_digest(token or "", self.cfg.enrollment_token or ""):
+            raise PermissionError("enrollment token refused")
+        if not _DEVICE_OK.match(device_id or ""):
+            raise ValueError("device id refused")
+        with self._lock:
+            current = self.data["devices"].get(device_id) or {}
+            secret = current.get("secret") or secrets.token_urlsafe(24)
+            self.data["devices"][device_id] = {
+                "name": (name or device_id)[:64], "kind": kind if kind in ("pc", "server") else "pc",
+                "deployment": deployment, "secret": secret, "last_seen": None, "note": current.get("note") or "",
+            }
+            self._save()
+            return {"device_id": device_id, "device_secret": secret, "tenant": self.cfg.tenant}
+
+    def heartbeat(self, device_id: str, secret: str, note: str = "") -> dict:
+        with self._lock:
+            row = self.data["devices"].get(device_id)
+            if not row or not secrets.compare_digest(str(secret or ""), str(row.get("secret") or "")):
+                raise PermissionError("device secret refused")
+            row["last_seen"] = __import__("time").time()
+            row["note"] = (note or "")[:240]
+            self._save()
+            public = {k: v for k, v in row.items() if k != "secret"}
+            return public
+
+    def public_devices(self) -> list:
+        with self._lock:
+            return [{**{k: v for k, v in row.items() if k != "secret"}, "device_id": did} for did, row in self.data["devices"].items()]
+
+
+def _page(cfg: ProductConfig, devices: list, guard: dict, docs_ready: bool) -> bytes:
+    rows = "".join(
+        f"<tr><td>{_esc(d.get('name'))}</td><td>{_esc(d.get('kind'))}</td><td>{_esc(d.get('deployment'))}</td><td>{_esc(d.get('note') or '')}</td></tr>"
+        for d in devices
+    ) or "<tr><td colspan='4'>No other computer has enrolled yet.</td></tr>"
+    alerts = "".join(
+        f"<li>{_esc(a.get('process'))} · {_esc(a.get('op') or a.get('alert'))} · {'frozen' if a.get('frozen') else 'not frozen'}</li>"
+        for a in guard.get("recent") or []
+    ) or "<li>No alert lines in the guard log.</li>"
+    modules = "".join(f"<li><strong>{_esc(n)}</strong> — {_esc(t)}</li>" for n, t in MODULES)
+    limits = "".join(f"<li>{_esc(x)}</li>" for x in LIMITS)
+    docs = ""
+    if docs_ready:
+        docs = '<p><a href="/docs/brochure">Brochure</a> · <a href="/docs/whitepaper">Security whitepaper</a></p>'
+    html = f"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Halvard console</title>
+<style>
+body {{ margin:0; font:16px/1.45 "Segoe UI", sans-serif; background:#f4f7f8; color:#14202b; }}
+header {{ background:#071426; color:#e8fffb; padding:22px 28px; }}
+header span {{ color:#5eead4; letter-spacing:.12em; font-size:13px; }}
+main {{ max-width:920px; margin:0 auto; padding:22px; }}
+.banner {{ background:#fff8eb; border-left:4px solid #ff9f1c; padding:12px 14px; }}
+section {{ background:#fff; border:1px solid #d5dee3; border-radius:8px; padding:16px 18px; margin:14px 0; }}
+table {{ width:100%; border-collapse:collapse; }}
+td, th {{ text-align:left; padding:6px 8px; border-bottom:1px solid #e4ebef; font-size:14px; }}
+a {{ color:#0f6e6e; }}
+</style></head><body>
+<header><span>HALVARD</span><h1>Console · {_esc(LABELS.get(cfg.deployment, cfg.deployment))}</h1>
+<p>Version {_esc(__version__)} · {_esc(cfg.device_name)} · {_esc(cfg.kind)}</p></header>
+<main>
+<p class="banner">Prototype build. The guard on this computer is the Windows service. This page is the console. Read the limits below before you rely on either.</p>
+{docs}
+<p><a href="/reports">Daily, weekly, and monthly attack reports</a></p>
+<section><h2>This computer</h2>
+<p>Deployment: {_esc(LABELS.get(cfg.deployment, cfg.deployment))}. Tenant: {_esc(cfg.tenant)}.</p>
+<p>Guard log readable: {guard.get('log_readable')}. Alerts recorded: {guard.get('alerts')}. Tripwire entries: {guard.get('tripwires', {}).get('placed')}.</p>
+<ul>{alerts}</ul></section>
+<section><h2>Enrolled computers</h2>
+<table><tr><th>Name</th><th>Kind</th><th>Deployment</th><th>Last note</th></tr>{rows}</table></section>
+<section><h2>Modules in this product</h2><ul>{modules}</ul></section>
+<section><h2>Limits of this build</h2><ul>{limits}</ul></section>
+</main></body></html>"""
+    return html.encode("utf-8")
+
+
+def _esc(value) -> str:
+    return ("" if value is None else str(value)).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
+
+
+class ConsoleServer(ThreadingHTTPServer):
+    def __init__(self, cfg: ProductConfig, state: ConsoleState, docs_dir: Path, guard_log: Path | None = None, tripwire_path: Path | None = None):
+        self.cfg, self.state, self.docs_dir = cfg, state, Path(docs_dir)
+        self.guard_log, self.tripwire_path = guard_log, tripwire_path
+        super().__init__((cfg.listen_host, int(cfg.listen_port)), _Handler)
+
+
+class _Handler(BaseHTTPRequestHandler):
+    server: ConsoleServer
+
+    def log_message(self, fmt, *args):
+        return
+
+    def _send(self, code: int, body: bytes, content_type: str):
+        self.send_response(code)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _json(self, code: int, obj):
+        self._send(code, json.dumps(obj).encode("utf-8"), "application/json; charset=utf-8")
+
+    def _read_json(self) -> dict:
+        n = int(self.headers.get("Content-Length") or 0)
+        if n > 100_000:
+            raise ValueError("body too large")
+        raw = self.rfile.read(n) if n else b"{}"
+        data = json.loads(raw.decode("utf-8"))
+        if not isinstance(data, dict):
+            raise ValueError("JSON object required")
+        return data
+
+    def _admin_ok(self) -> bool:
+        host = self.client_address[0]
+        if self.server.cfg.listen_host == "127.0.0.1" and host == "127.0.0.1":
+            return True
+        cookie = self.headers.get("Cookie") or ""
+        token = ""
+        for part in cookie.split(";"):
+            if part.strip().startswith("halvard_admin="):
+                token = part.split("=", 1)[1].strip()
+        admin = self.server.cfg.admin_token or ""
+        return bool(admin) and secrets.compare_digest(token, admin)
+
+    def do_GET(self):
+        path = urlparse(self.path).path
+        if path == "/api/v1/health":
+            self._json(200, {"ok": True, "version": __version__, "deployment": self.server.cfg.deployment})
+            return
+        if path in ("/docs/brochure", "/docs/whitepaper"):
+            name = "Halvard-Brochure.html" if path.endswith("brochure") else "Halvard-Security-Whitepaper.html"
+            file = self.server.docs_dir / name
+            if not file.is_file():
+                self._json(404, {"error": "document not installed"})
+                return
+            self._send(200, file.read_bytes(), "text/html; charset=utf-8")
+            return
+        if not self._admin_ok():
+            self._send(401, _login_page(), "text/html; charset=utf-8")
+            return
+        if path == "/api/v1/overview":
+            guard = snapshot(self.server.guard_log, self.server.tripwire_path)
+            self._json(200, {"deployment": self.server.cfg.deployment, "devices": self.server.state.public_devices(), "guard": guard})
+            return
+        if path == "/reports":
+            self._send(200, _reports_page(self.server.cfg), "text/html; charset=utf-8")
+            return
+        docs_ready = (self.server.docs_dir / "Halvard-Brochure.html").is_file()
+        guard = snapshot(self.server.guard_log, self.server.tripwire_path)
+        self._send(200, _page(self.server.cfg, self.server.state.public_devices(), guard, docs_ready), "text/html; charset=utf-8")
+
+    def do_POST(self):
+        path = urlparse(self.path).path
+        try:
+            if path == "/login":
+                n = int(self.headers.get("Content-Length") or 0)
+                form = parse_qs(self.rfile.read(n).decode("utf-8"))
+                token = (form.get("token") or [""])[0]
+                if not self.server.cfg.admin_token or not secrets.compare_digest(token, self.server.cfg.admin_token):
+                    self._send(401, _login_page("That token was refused."), "text/html; charset=utf-8")
+                    return
+                self.send_response(303)
+                self.send_header("Set-Cookie", "halvard_admin=" + token + "; HttpOnly; SameSite=Strict; Path=/")
+                self.send_header("Location", "/")
+                self.end_headers()
+                return
+            data = self._read_json()
+            if path == "/api/v1/enroll":
+                result = self.server.state.enroll(str(data.get("token") or ""), str(data.get("device_id") or ""),
+                                                   str(data.get("name") or ""), str(data.get("kind") or ""), str(data.get("deployment") or ""))
+                self._json(200, result)
+                return
+            if path == "/api/v1/heartbeat":
+                result = self.server.state.heartbeat(str(data.get("device_id") or ""), str(data.get("device_secret") or ""), str(data.get("note") or ""))
+                self._json(200, result)
+                return
+        except PermissionError as e:
+            self._json(401, {"error": str(e)})
+            return
+        except (ValueError, json.JSONDecodeError) as e:
+            self._json(400, {"error": str(e)})
+            return
+        self._json(404, {"error": "not found"})
+
+
+def _reports_page(cfg) -> bytes:
+    from datetime import datetime, timezone
+    from halvard.product.reports import current_report, default_log, ingest, load_state, read_saved
+    now = datetime.now(timezone.utc)
+    try:
+        text = (default_log()).read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        text = ""
+    state = load_state(Path(cfg.data_dir) / "reports" / "state.json")
+    alerts = ingest(text, state, now.timestamp())
+    live = "".join(
+        f"<h2>{name.title()} so far</h2><p>{current_report(alerts, name, now)['stopped']} stopped, {current_report(alerts, name, now)['not_stopped']} seen and not stopped. {current_report(alerts, name, now)['start']} to {current_report(alerts, name, now)['end']}</p>"
+        for name in ("daily", "weekly", "monthly")
+    )
+    saved = read_saved(Path(cfg.data_dir) / "reports")
+    rows = "".join(
+        f"<li>{_esc(item.get('period'))} {_esc(item.get('label'))}: {_esc(item.get('stopped'))} stopped, {_esc(item.get('not_stopped'))} not stopped</li>"
+        for item in saved
+    ) or "<li>No finished period has been saved yet. The first daily report is written after the UTC day changes.</li>"
+    mail = (cfg.reports or {}).get("mail_to") or ""
+    hook = (cfg.reports or {}).get("webhook") or ""
+    share = "Mail and webhook run when configured."
+    if not mail and not hook:
+        share = "No mail address and no webhook are configured, so finished reports stay on this computer."
+    html = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Halvard attack reports</title>
+<style>body{{margin:0;font:16px/1.45 Segoe UI,sans-serif;background:#f4f7f8;color:#14202b}} header{{background:#071426;color:#e8fffb;padding:22px 28px}} main{{max-width:880px;margin:0 auto;padding:22px}} a{{color:#0f6e6e}}</style>
+</head><body><header><h1>Attack reports</h1></header><main>
+<p><a href="/">Console</a></p>
+<p>{_esc(share)}</p>
+{live}
+<h2>Saved reports</h2><ul>{rows}</ul>
+</main></body></html>"""
+    return html.encode("utf-8")
+
+
+def _login_page(message: str = "") -> bytes:
+    note = f"<p>{_esc(message)}</p>" if message else ""
+    return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Halvard console</title></head>
+<body style="font:16px Segoe UI,sans-serif;background:#071426;color:#e8fffb;padding:40px">
+<h1>Halvard console</h1>{note}
+<form method="post" action="/login"><label>Admin token<br><input name="token" type="password" autofocus></label>
+<p><button type="submit">Open console</button></p></form></body></html>""".encode("utf-8")
+
+
+def serve_in_thread(cfg: ProductConfig, docs_dir: Path, guard_log: Path | None = None, tripwire_path: Path | None = None) -> ConsoleServer:
+    state = ConsoleState(Path(cfg.data_dir) / "console-state.json", cfg)
+    server = ConsoleServer(cfg, state, docs_dir, guard_log, tripwire_path)
+    threading.Thread(target=server.serve_forever, name="halvard-console", daemon=True).start()
+    return server

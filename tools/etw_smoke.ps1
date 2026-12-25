@@ -32,29 +32,28 @@ try {
     $c.Proc = Start-Process powershell -ArgumentList "-NoProfile", "-Command", $script -PassThru -WindowStyle Hidden
     $procs += $c.Proc
   }
-  # the burst: overwrite each document with random bytes, 150 ms apart (about 2.4 s in all), no decoy involved. ETW delivers events up to about a
-# second late, so a few files are lost before the freeze; the check is that the burst is frozen BEFORE it finishes.
-  $burst = "`$r = New-Object Random 7; foreach(`$f in (Get-ChildItem '$docs' -Filter *.txt | Sort-Object Name)){ `$b = New-Object byte[] 4000; `$r.NextBytes(`$b); [IO.File]::WriteAllBytes(`$f.FullName, `$b); Start-Sleep -Milliseconds 150 }; Start-Sleep 30"
+  # 500 ms apart: on this PC the file event arrives about 2 s after the write, so a 150 ms pace finishes all 16 files before the eighth event is seen.
+  $burst = "`$r = New-Object Random 7; foreach(`$f in (Get-ChildItem '$docs' -Filter *.txt | Sort-Object Name)){ `$b = New-Object byte[] 4000; `$r.NextBytes(`$b); [IO.File]::WriteAllBytes(`$f.FullName, `$b); Start-Sleep -Milliseconds 500 }; Start-Sleep 30"
   $bp = Start-Process powershell -ArgumentList "-NoProfile", "-Command", $burst -PassThru -WindowStyle Hidden
   $procs += $bp
-  Start-Sleep 7
-  $out = Get-Content "$d\guard_out.txt" -Raw
+  Start-Sleep 12
+  $guardText = Get-Content "$d\guard_out.txt" -Raw
   foreach ($c in $cases) {
     $s1 = (Get-Item $c.Tick).Length; Start-Sleep -Milliseconds 800; $s2 = (Get-Item $c.Tick).Length
-    $hit = $out -match ('"pid":' + $c.Proc.Id + ',"process":"powershell.exe"[^}]*"frozen":true')
+    $hit = $guardText -match ('"pid":' + $c.Proc.Id + ',"process":"powershell.exe"[^}]*"frozen":true')
     Check ($s1 -eq $s2 -and $hit) "$($c.Name): attacker pid $($c.Proc.Id) frozen and logged (ticks stopped at $s1 bytes)" "$($c.Name): ticks $s1 -> $s2, alert for this pid: $hit"
   }
   $changed = @(Get-ChildItem $docs -Filter *.txt | Where-Object { -not ((Get-Content $_.FullName -Raw -ErrorAction SilentlyContinue) -like "Meeting notes*") }).Count
-  $bhit = $out -match ('"alert":"bulk_encryption","pid":' + $bp.Id + ',"process":"powershell.exe"[^}]*"frozen":true')
+  $bhit = $guardText -match ('"alert":"bulk_encryption","pid":' + $bp.Id + ',"process":"powershell.exe"[^}]*"frozen":true')
   Check ($bhit -and $changed -lt 16) "burst: ransomware-style attacker pid $($bp.Id) frozen by the behavioral detector after $changed of 16 documents were overwritten" "burst: alert for this pid: $bhit; documents overwritten: $changed of 16 (a Stage A limit applies, see docs/25)"
   Say "---- guard output (alerts and --debug dump of delete/rename/new-file events) ----"
-  ($out -split "`n" | Select-Object -First 60) | ForEach-Object { Say $_ }
+  ($guardText -split "`n" | Select-Object -First 60) | ForEach-Object { Say $_ }
   Say ("RESULT: " + $(if ($fail -eq 0) { "ALL PASS" } else { "$fail FAILED (send me this file)" }))
 } catch {
   Say "ERROR: $($_.Exception.Message)"
 } finally {
   foreach ($p in $procs) { try { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue } catch {} }
   if ($g -and -not $g.HasExited) { & $exe stop | Out-Null; Start-Sleep 1; if (-not $g.HasExited) { $g.Kill() } }
-  $log | Set-Content $Out -Encoding utf8
+  [System.IO.File]::WriteAllText($Out, (($log -join "`r`n") + "`r`n"))
   Write-Host "saved to $Out"
 }

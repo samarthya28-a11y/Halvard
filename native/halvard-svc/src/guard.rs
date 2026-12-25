@@ -39,6 +39,10 @@ pub trait Content: Send {
     fn list(&self, _dir: &str, _limit: usize) -> Vec<String> {
         Vec::new()
     }
+    /// False when this source cannot tell a missing file from an unread one. The rename guess needs a real answer.
+    fn can_read(&self) -> bool {
+        false
+    }
 }
 
 /// No contents available: only tripwire logic runs (what milestone M1 did).
@@ -69,6 +73,9 @@ impl Content for DiskContent {
         buf.truncate(got);
         Some(buf)
     }
+    fn can_read(&self) -> bool {
+        true
+    }
     fn list(&self, dir: &str, limit: usize) -> Vec<String> {
         let mut out = Vec::new();
         let mut stack = vec![(std::path::PathBuf::from(dir), 0u8)];
@@ -97,6 +104,32 @@ impl Content for DiskContent {
 const NEVER_FREEZE: &[&str] = &["system", "registry", "smss.exe", "csrss.exe", "wininit.exe", "winlogon.exe", "services.exe", "lsass.exe", "dwm.exe", "svchost.exe"];
 /// Trusted by default: the antivirus may legitimately quarantine a decoy.
 const DEFAULT_TRUST: &[&str] = &["msmpeng.exe"];
+fn dir_of(path: &str) -> String {
+    let k = key(path);
+    match k.rfind('/') {
+        Some(i) => k[..i].to_string(),
+        None => String::new(),
+    }
+}
+
+fn file_stem(path: &str) -> String {
+    let owned = key(path);
+    let base = owned.rsplit('/').next().unwrap_or("");
+    match base.rfind('.') {
+        Some(i) if i > 0 => base[..i].to_string(),
+        _ => base.to_string(),
+    }
+}
+
+fn file_ext(path: &str) -> String {
+    let owned = key(path);
+    let base = owned.rsplit('/').next().unwrap_or("");
+    match base.rfind('.') {
+        Some(i) if i > 0 => base[i..].to_string(),
+        _ => String::new(),
+    }
+}
+
 const MAX_OBJECTS: usize = 100_000;
 const MAX_HEADS: usize = 200_000;
 const HEAD: usize = 512;
@@ -104,6 +137,7 @@ const SAMPLE: usize = 4096;
 
 pub struct Guard {
     brain: Brain,
+    tripwires: Vec<String>,
     objects: HashMap<u64, String>,
     heads: HashMap<String, Vec<u8>>,
     content: Box<dyn Content>,
@@ -122,7 +156,7 @@ impl Guard {
         for t in trust.iter().map(String::as_str).chain(DEFAULT_TRUST.iter().copied()) {
             brain.trust_name(t);
         }
-        Guard { brain, objects: HashMap::new(), heads: HashMap::new(), content: Box::new(NoContent), t0: Instant::now(), own_pid, name_of, frozen: Vec::new() }
+        Guard { brain, tripwires: tripwires.to_vec(), objects: HashMap::new(), heads: HashMap::new(), content: Box::new(NoContent), t0: Instant::now(), own_pid, name_of, frozen: Vec::new() }
     }
 
     /// Turn on the behavioral detector by giving the guard a way to read file contents.
@@ -213,8 +247,27 @@ impl Guard {
                 self.judge(pid, Op::Write, &name, None)
             }
             FileEvent::Delete { pid, name } => self.judge(pid, Op::Delete, &name, None),
-            FileEvent::Rename { pid, name } => self.judge(pid, Op::Rename, &name, None),
+            FileEvent::Rename { pid, name } => {
+                // Windows often reports only the new name (`!000-rename.xlsx` becomes `!000-rename.locked`).
+                // The same stem in that folder is the decoy, even when another decoy is locked and cannot be read.
+                if let Some(old) = self.tripwire_with_same_stem(&name) {
+                    self.judge(pid, Op::Rename, &old, Some(&name))
+                } else {
+                    self.judge(pid, Op::Rename, &name, None)
+                }
+            }
         }
+    }
+
+    fn tripwire_with_same_stem(&self, new_name: &str) -> Option<String> {
+        let dir = dir_of(new_name);
+        let stem = file_stem(new_name);
+        let ext = file_ext(new_name);
+        if stem.is_empty() {
+            return None;
+        }
+        let mut hits: Vec<String> = self.tripwires.iter().filter(|t| dir_of(t) == dir && file_stem(t) == stem && file_ext(t) != ext).cloned().collect();
+        if hits.len() == 1 { hits.pop() } else { None }
     }
 
     /// A rename event that carries both names (old, new), when Windows provides them.

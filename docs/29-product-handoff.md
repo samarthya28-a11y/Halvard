@@ -1,6 +1,8 @@
 # 29. Halvard: product state and handoff (2026-11-11)
 
-For a new session, a new person, or a reviewer. The short, always-current version is `.ai/HANDOFF.md`; read that first. This file is the full picture as of **main at v0.9.3**. Halvard is a **reference model, not a shippable endpoint**; nothing here says otherwise.
+For a new session, a new person, or a reviewer. The short, always-current version is `.ai/HANDOFF.md`; read that first. This file is the full picture as of **main at v0.9.3**, with the **v0.9.4 setup** added on top. Halvard is a **reference model plus a Windows prototype, not a shippable endpoint**; nothing here says otherwise.
+
+**v0.9.4.** `HalvardSetup.exe` (build with `tools/build_setup.ps1`) installs the console in one of four ways: standalone, onsite console, join onsite, join a console over the network. An Administrator setup can also install Halvard Guard into one named folder. `publish/Halvard-Brochure.html` and `publish/Halvard-Security-Whitepaper.html` are generated from `src/halvard/product/documents.py`. The branch merge, Linux CI, elevated smoke tests, minifilter, and signing are still open. Do not describe 0.9.4 as ready to ship.
 
 ## 1. What Halvard is
 **Halvard: Corporate Assurance Fabric.** Name: Old Norse *Hallvarðr*, "rock guardian". Working backronym: **H**osts, **A**ccounts, **L**eaks, **V**ulnerabilities, **A**I, **R**esponse, **D**eception. Tagline "Hold the line."

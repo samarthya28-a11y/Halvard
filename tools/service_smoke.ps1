@@ -59,6 +59,6 @@ try {
 } finally {
   if ($a) { try { Stop-Process -Id $a.Id -Force -ErrorAction SilentlyContinue } catch {} }
   try { Svc service uninstall | Out-Null } catch {}
-  $log | Set-Content $Out -Encoding utf8
+  [System.IO.File]::WriteAllText($Out, (($log -join "`r`n") + "`r`n"))
   Write-Host "saved to $Out"
 }

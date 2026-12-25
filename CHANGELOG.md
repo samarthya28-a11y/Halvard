@@ -2,6 +2,26 @@
 
 Versioning: MAJOR.MINOR.PATCH. MINOR = a phase or feature; PATCH = fixes, docs, branding. Log every issue against the version it was found in.
 
+## 0.9.9 - 2026-11-11
+- A rename is tied to the decoy by the shared file stem (`!000-rename.xlsx` to `!000-rename.locked`) even when Windows sends only the new name and another decoy in that folder cannot be read. The live burst check spaces writes at 500 ms, because on this PC the event arrives about 2 s after the write and a faster pace finishes every file first. This is not a shippable endpoint.
+
+## 0.9.8 - 2026-11-11
+- A rename that reports only the new name still freezes the program when exactly one decoy in that folder is gone. An overwrite that arrives as a new-file event is compared with the original and counts toward the eight-file stop. This is not a shippable endpoint.
+
+## 0.9.7 - 2026-11-11
+- Daily, weekly, and monthly reports of attacks the guard stopped. Saved on the console. Mailed or posted to a webhook only when that address is configured. Guard alerts now carry a UTC timestamp.
+
+## 0.9.6 - 2026-11-11
+- The gold blade-shield mark is on the brochure cover and inside pages, and on the security whitepaper. PDFs reprinted.
+
+## 0.9.5 - 2026-11-11
+- Product brochure rewritten as a brochure: what Halvard is, the twelve features, and how it differs from CrowdStrike, SentinelOne, and Microsoft Defender. PDF reprinted beside the HTML.
+
+## 0.9.4 - 2026-11-11
+- One setup program, `HalvardSetup.exe`, for the same product as Halvard Guard: standalone on this computer, onsite console on this computer, join an onsite console, or join a console reached over the network. The console shows the guard log and enrolled computers. Brochure and security whitepaper are generated from the same facts (`publish/`).
+- The guard service is installed only from an Administrator setup, and only into a folder the operator names. This build still has no minifilter, no code signature, and no live directory, mail, or cloud connectors. It is not ready to ship.
+- The unmerged review branch that was also numbered 0.9.3 should be renumbered when it is reconciled; 0.9.4 is this installer.
+
 ## 0.9.3 - 2026-11-11
 - **Fix (found while taking a clean test count for the handoff):** on Windows a rollback could stop with `PermissionError` at the first file a virus scanner or indexer was briefly holding (the final rename of the restored file), leaving the remaining files unrestored; the full suite failed at random on it (`test_without_the_tripwire_the_same_burst_gets_through_several_files_first`, passes alone). `Journal._restore` now retries the rename (about 3 s), and a file that stays unavailable is reported in `not_restorable` ("could not be restored: ...") while the rest are restored; no temporary file is left. Two tests name the hole (`tests/test_journal_restore_retry.py`); both failed before the fix.
 - Handoff: `docs/29-product-handoff.md` (full product picture), rewritten `.ai/HANDOFF.md`, and a project `CLAUDE.md` so every session reads the handoff first and updates it after every key request. `.gitignore` now ignores stray clones and the review worktrees.

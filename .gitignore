@@ -7,6 +7,7 @@ __pycache__/
 .test-tmp/
 dist/
 build/
+*.spec
 /halvard/
 native/installer/art/mark.html
 native/installer/art/mark512.png

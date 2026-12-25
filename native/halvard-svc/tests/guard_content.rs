@@ -14,6 +14,9 @@ impl FakeDisk {
     }
 }
 impl Content for FakeDisk {
+    fn can_read(&self) -> bool {
+        true
+    }
     fn head(&self, path: &str, n: usize) -> Option<Vec<u8>> {
         self.0.lock().unwrap().get(path).map(|d| d[..d.len().min(n)].to_vec())
     }
@@ -114,6 +117,43 @@ fn copy_then_delete_style_is_frozen_through_delete_events() {
         }
     }
     assert_eq!(frozen_at, Some(7), "eighth original deleted");
+}
+
+#[test]
+fn a_new_file_event_that_replaces_a_known_file_counts_as_an_overwrite() {
+    let disk = FakeDisk::default();
+    for i in 0..10 {
+        disk.put(&f(i), text(i as i64));
+    }
+    let mut g = guard(&disk);
+    g.warm(DIR, 1000);
+    for i in 0..7 {
+        disk.put(&f(i), random(i as i64));
+        assert!(g.on_event(FileEvent::NewFile { pid: 200, obj: i as u64, name: f(i) }).is_none(), "file {i}");
+    }
+    disk.put(&f(7), random(7));
+    let fr = g.on_event(FileEvent::NewFile { pid: 200, obj: 7, name: f(7) }).expect("eighth replacement freezes");
+    assert!(fr.reason.starts_with("bulk encryption"), "{}", fr.reason);
+}
+
+#[test]
+fn a_rename_that_names_only_the_new_file_still_catches_the_missing_decoy() {
+    let disk = FakeDisk::default();
+    let decoy = format!("{DIR}\\!000-rename.xlsx");
+    let other = format!("{DIR}\\!000-write.xlsx");
+    let renamed = format!("{DIR}\\!000-rename.locked");
+    disk.put(&decoy, b"decoy".to_vec());
+    disk.put(&other, b"decoy".to_vec());
+    disk.put(&f(1), text(1));
+    let mut g = Guard::new(&[decoy.clone(), other.clone()], &[], 1, Box::new(names)).with_content(Box::new(disk.clone()));
+    assert!(disk.head(&decoy, 1).is_some());
+    disk.0.lock().unwrap().remove(&decoy);
+    disk.0.lock().unwrap().remove(&other);
+    disk.put(&renamed, b"decoy".to_vec());
+    let fr = g.on_event(FileEvent::Rename { pid: 200, name: renamed }).expect("the missing decoy is the renamed file");
+    assert_eq!(fr.op, halvard_svc::brain::Op::Rename);
+    disk.put(&decoy, b"decoy".to_vec());
+    assert!(g.on_event(FileEvent::Rename { pid: 300, name: format!("{DIR}\\notes.locked") }).is_none(), "a rename while the decoy is still there is not that decoy");
 }
 
 #[test]
