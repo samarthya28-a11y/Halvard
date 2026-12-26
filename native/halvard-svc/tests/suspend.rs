@@ -24,7 +24,10 @@ fn suspend_stops_a_running_process_and_resume_restarts_it() {
     std::thread::sleep(Duration::from_millis(600));
     assert_eq!(size(&f), frozen, "a suspended process must not write");
     halvard_svc::suspend::resume(child.id()).unwrap();
-    std::thread::sleep(Duration::from_millis(600));
+    let resumed = std::time::Instant::now();
+    while size(&f) <= frozen && resumed.elapsed() < Duration::from_secs(5) {
+        std::thread::sleep(Duration::from_millis(50));
+    }
     assert!(size(&f) > frozen, "a resumed process must write again");
     child.kill().unwrap();
     let _ = std::fs::remove_file(&f);
