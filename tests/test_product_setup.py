@@ -145,6 +145,24 @@ class InstallTests(unittest.TestCase):
         self.assertIn("Close Halvard Console", str(caught.exception))
         tmp.cleanup()
 
+    def test_console_without_setup_is_explained_and_a_second_start_reuses_the_page(self):
+        from halvard.product.__main__ import main
+        tmp = tempfile.TemporaryDirectory()
+        root = Path(tmp.name)
+        missing = main(["console", "--data", str(root / "no-such-data")])
+        self.assertEqual(missing, 2)
+        docs = write_documents(root / "srcdocs")
+        cfg = compile_setup(deployment="standalone", kind="pc", install_dir=str(root / "app"), data_dir=str(root / "data"), listen_port=8470)
+        install_product(cfg, docs=docs)
+        cfg.listen_port = 0
+        server = serve_in_thread(cfg, root / "app" / "docs")
+        cfg.listen_port = server.server_address[1]
+        cfg.save(root / "data" / "halvard.json")
+        again = main(["console", "--data", str(root / "data")])
+        self.assertEqual(again, 0)
+        server.shutdown()
+        tmp.cleanup()
+
     def test_published_pages_carry_the_same_limits(self):
         folder = write_documents(ROOT / "publish")
         for name in ("Halvard-Brochure.html", "Halvard-Security-Whitepaper.html"):

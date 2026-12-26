@@ -18,8 +18,9 @@ fn main() {
 #[cfg(windows)]
 mod win {
     use halvard_svc::tray_alerts::{
-        alerts_from_lines, console_port_from_config, console_url, default_guard_log, menu_status, test_alert, tooltip, Alert,
-        BalloonIcon, Deduper, GuardServiceState, LogTailer, ServiceWatch,
+        alerts_from_lines, console_launch_from_config, console_unavailable_alert, default_guard_log, menu_status,
+        setup_exe_candidates, test_alert, tooltip, Alert, BalloonIcon, ConsoleLaunch, Deduper, GuardServiceState, LogTailer,
+        ServiceWatch,
     };
     use std::ffi::OsStr;
     use std::os::windows::ffi::OsStrExt;
@@ -40,10 +41,10 @@ mod win {
     };
     use windows_sys::Win32::UI::WindowsAndMessaging::{
         AppendMenuW, CreatePopupMenu, CreateWindowExW, DefWindowProcW, DestroyMenu, DestroyWindow, DispatchMessageW, GetCursorPos,
-        GetMessageW, GetWindowLongPtrW, LoadIconW, LoadImageW, PostQuitMessage, RegisterClassW, SetForegroundWindow, SetTimer,
-        SetWindowLongPtrW, TrackPopupMenu, TranslateMessage, CS_HREDRAW, CS_VREDRAW, CW_USEDEFAULT, GWLP_USERDATA, HICON, HMENU, IMAGE_ICON,
-        LR_DEFAULTSIZE, LR_LOADFROMFILE, MF_DISABLED, MF_GRAYED, MF_SEPARATOR, MF_STRING, MSG, TPM_BOTTOMALIGN, TPM_LEFTALIGN, WM_APP,
-        WM_COMMAND, WM_DESTROY, WM_LBUTTONDBLCLK, WM_RBUTTONUP, WM_TIMER, WNDCLASSW, WS_OVERLAPPED,
+        GetMessageW, GetWindowLongPtrW, LoadIconW, LoadImageW, PostMessageW, PostQuitMessage, RegisterClassW, SetForegroundWindow,
+        SetTimer, SetWindowLongPtrW, TrackPopupMenu, TranslateMessage, CS_HREDRAW, CS_VREDRAW, CW_USEDEFAULT, GWLP_USERDATA, HICON, HMENU,
+        IMAGE_ICON, LR_DEFAULTSIZE, LR_LOADFROMFILE, MF_DISABLED, MF_GRAYED, MF_SEPARATOR, MF_STRING, MSG, TPM_BOTTOMALIGN, TPM_LEFTALIGN,
+        WM_APP, WM_COMMAND, WM_DESTROY, WM_LBUTTONDBLCLK, WM_NULL, WM_RBUTTONUP, WM_TIMER, WNDCLASSW, WS_OVERLAPPED,
     };
 
     const TRAY_MSG: u32 = WM_APP + 1;
@@ -159,19 +160,19 @@ mod win {
                 if ev == WM_RBUTTONUP {
                     show_menu(hwnd, ptr);
                 } else if ev == WM_LBUTTONDBLCLK {
-                    open_console();
+                    open_console(hwnd, ptr);
                 }
                 0
             }
             WM_COMMAND => {
                 match wparam & 0xffff {
-                    ID_CONSOLE => open_console(),
+                    ID_CONSOLE => open_console(hwnd, ptr),
                     ID_TEST => {
                         if !ptr.is_null() {
                             balloon(ptr, &test_alert());
                         }
                     }
-                    ID_LOG => open_guard_log(),
+                    ID_LOG => open_guard_log(hwnd, ptr),
                     ID_EXIT => {
                         DestroyWindow(hwnd);
                     }
@@ -276,6 +277,7 @@ mod win {
         GetCursorPos(&mut pt);
         SetForegroundWindow(hwnd);
         TrackPopupMenu(menu, TPM_LEFTALIGN | TPM_BOTTOMALIGN, pt.x, pt.y, 0, hwnd, null());
+        PostMessageW(hwnd, WM_NULL, 0, 0);
         DestroyMenu(menu);
     }
 
@@ -325,32 +327,67 @@ mod win {
         }
     }
 
-    fn open_console() {
-        let (url, data_dir, setup) = console_launch_info();
-        if !console_listening(&url) {
-            if let Some(setup) = setup {
-                let mut cmd = std::process::Command::new(setup);
-                cmd.args(["console", "--data", &data_dir, "--open"]);
-                #[cfg(windows)]
-                {
-                    use std::os::windows::process::CommandExt;
-                    const CREATE_NO_WINDOW: u32 = 0x08000000;
-                    const DETACHED_PROCESS: u32 = 0x00000008;
-                    cmd.creation_flags(CREATE_NO_WINDOW | DETACHED_PROCESS);
-                }
-                let _ = cmd.spawn();
+    fn open_console(hwnd: HWND, ptr: *mut App) {
+        let launch = console_launch_info();
+        if !launch.runs_console {
+            if shell_open(hwnd, &launch.url) {
                 return;
             }
+            note(ptr, "Halvard could not open the joined console address in the browser.");
+            return;
         }
-        shell_open(&url);
+        if !console_listening(launch.port) {
+            match start_local_console(hwnd, &launch) {
+                Ok(()) => {
+                    if !wait_until_listening(launch.port, 40) {
+                        note(
+                            ptr,
+                            "Halvard tried to start the console, but it did not begin listening. If Windows asked for Administrator, approve that prompt and try Open Halvard Console again.",
+                        );
+                    }
+                }
+                Err(why) => note(ptr, &why),
+            }
+        }
+        if console_listening(launch.port) {
+            if !shell_open(hwnd, &launch.url) {
+                note(ptr, &format!("The console is running at {}, but the browser did not open. Paste that address into the browser.", launch.url));
+            }
+        } else if !launch.url.is_empty() {
+            let _ = shell_open(hwnd, &launch.url);
+        }
     }
 
-    fn console_listening(url: &str) -> bool {
-        let port = url
-            .trim_start_matches("http://127.0.0.1:")
-            .trim_end_matches('/')
-            .parse::<u16>()
-            .unwrap_or(8470);
+    fn start_local_console(hwnd: HWND, launch: &ConsoleLaunch) -> Result<(), String> {
+        let data_dir = if launch.data_dir.is_empty() {
+            PathBuf::from(std::env::var("LOCALAPPDATA").unwrap_or_else(|_| ".".into())).join("Halvard")
+        } else {
+            PathBuf::from(&launch.data_dir)
+        };
+        if !data_dir.join("halvard.json").is_file() {
+            return Err("Halvard Console is not installed for this user. Run HalvardSetup.exe, finish setup, then open the console from the tray.".into());
+        }
+        let Some(setup) = find_setup_exe(&launch.install_dir) else {
+            return Err("HalvardSetup.exe was not found. Run HalvardSetup.exe once to install the console, then try again.".into());
+        };
+        let params = format!("console --data \"{}\"", data_dir.display());
+        if shell_execute(hwnd, "open", &setup.display().to_string(), Some(&params)) {
+            return Ok(());
+        }
+        // 0.12.2 HalvardSetup.exe asks for Administrator. CreateProcess fails silently; ShellExecute "runas" shows the UAC prompt.
+        if shell_execute(hwnd, "runas", &setup.display().to_string(), Some(&params)) {
+            return Ok(());
+        }
+        Err("Windows did not start Halvard Console. Approve the Administrator prompt if it appears, or run HalvardSetup.exe and finish setup.".into())
+    }
+
+    fn find_setup_exe(install_dir: &str) -> Option<PathBuf> {
+        let local = std::env::var("LOCALAPPDATA").unwrap_or_default();
+        let pf = std::env::var("ProgramFiles").unwrap_or_else(|_| r"C:\Program Files".into());
+        setup_exe_candidates(install_dir, &local, &pf).into_iter().find(|p| p.is_file())
+    }
+
+    fn console_listening(port: u16) -> bool {
         std::net::TcpStream::connect_timeout(
             &std::net::SocketAddr::from(([127, 0, 0, 1], port)),
             std::time::Duration::from_millis(250),
@@ -358,33 +395,67 @@ mod win {
         .is_ok()
     }
 
-    fn console_launch_info() -> (String, String, Option<PathBuf>) {
-        let local = std::env::var("LOCALAPPDATA").unwrap_or_else(|_| ".".into());
-        let data = PathBuf::from(&local).join("Halvard");
-        let cfg = data.join("halvard.json");
-        let port = std::fs::read_to_string(&cfg).ok().map(|t| console_port_from_config(&t)).unwrap_or(8470);
-        let setup = PathBuf::from(&local).join("Programs").join("Halvard").join("HalvardSetup.exe");
-        let setup = if setup.is_file() { Some(setup) } else { None };
-        (console_url(port), data.display().to_string(), setup)
+    fn wait_until_listening(port: u16, tries: u32) -> bool {
+        for _ in 0..tries {
+            if console_listening(port) {
+                return true;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(250));
+        }
+        console_listening(port)
     }
 
-    fn open_guard_log() {
+    fn console_launch_info() -> ConsoleLaunch {
+        let local = std::env::var("LOCALAPPDATA").unwrap_or_else(|_| ".".into());
+        let default_data = PathBuf::from(&local).join("Halvard");
+        let mut launch = std::fs::read_to_string(default_data.join("halvard.json"))
+            .ok()
+            .map(|t| console_launch_from_config(&t))
+            .unwrap_or_else(|| console_launch_from_config(""));
+        if launch.data_dir.is_empty() {
+            launch.data_dir = default_data.display().to_string();
+        }
+        launch
+    }
+
+    fn open_guard_log(hwnd: HWND, ptr: *mut App) {
         let log = default_guard_log();
         if log.is_file() {
-            shell_open(&log.display().to_string());
-        } else if let Some(dir) = log.parent() {
+            if !shell_open(hwnd, &log.display().to_string()) {
+                note(ptr, &format!("Could not open {}. Open that file from File Explorer.", log.display()));
+            }
+            return;
+        }
+        if let Some(dir) = log.parent() {
             let _ = std::fs::create_dir_all(dir);
-            shell_open(&dir.display().to_string());
+            if dir.is_dir() && shell_open(hwnd, &dir.display().to_string()) {
+                note(ptr, "guard.log is not there yet. The Halvard folder was opened instead.");
+                return;
+            }
+        }
+        note(ptr, r"Could not open C:\ProgramData\Halvard\guard.log. The guard writes that file after it starts.");
+    }
+
+    fn note(ptr: *mut App, detail: &str) {
+        if !ptr.is_null() {
+            unsafe { balloon(ptr, &console_unavailable_alert(detail)) }
         }
     }
 
-    fn shell_open(target: &str) {
+    fn shell_open(hwnd: HWND, target: &str) -> bool {
+        shell_execute(hwnd, "open", target, None)
+    }
+
+    fn shell_execute(hwnd: HWND, verb: &str, file: &str, params: Option<&str>) -> bool {
         unsafe {
             use windows_sys::Win32::UI::Shell::ShellExecuteW;
             use windows_sys::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
-            let op = wide("open");
-            let t = wide(target);
-            ShellExecuteW(null_mut(), op.as_ptr(), t.as_ptr(), null(), null(), SW_SHOWNORMAL);
+            let op = wide(verb);
+            let t = wide(file);
+            let p = params.map(wide);
+            let p_ptr = p.as_ref().map(|v| v.as_ptr()).unwrap_or(null());
+            let rc = ShellExecuteW(hwnd, op.as_ptr(), t.as_ptr(), p_ptr, null(), SW_SHOWNORMAL);
+            (rc as isize) > 32
         }
     }
 

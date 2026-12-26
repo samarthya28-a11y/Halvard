@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.12.3 - 2026-12-26
+Tray **Open Halvard Console** now starts the console and opens the browser. This is not a shippable endpoint. Code signing and the 30-day soak are still open.
+- The 0.12.2 tray launched `HalvardSetup.exe` with `CreateProcess`. That setup EXE required Administrator, so Windows refused the start and the tray returned without opening anything. The tray now uses `ShellExecute`, waits until the console is listening, then opens `http://127.0.0.1:<port>/`. If the console cannot start, a warning pop-up says why.
+- Double-click and **Open Halvard Console** share that path. **Open Guard Log** opens `guard.log`, or the Halvard folder with a pop-up if the log is not there yet. A second console start reuses the page that is already listening. A missing install is explained instead of dying silently.
+- `HalvardSetup.exe` is no longer built with `--uac-admin`, so opening the console does not need Administrator. Setup and uninstall still ask for elevation. Join-console installs open the joined console address.
+- Still open: finish the 30-day soak on the two lab PCs, and code signing. Stage B minifilter stays deferred to v2.0.
+- Tests on this VM (Linux): Python 668, OK, 8 skipped. Rust on Linux: 44 passed.
+
 ## 0.12.2 - 2026-12-25
 Windows tray monitor and desktop pop-up alerts for the unsigned lab-soak RC. This is not a shippable endpoint. Code signing and the 30-day soak are still open.
 - New `halvard-tray.exe` (MSVC, no console window) sits in the notification area with the Sentinel Monolith icon. Tooltip and menu show **Halvard Guard — Protected** or **Service Stopped**. Right-click opens the console, sends a test pop-up, opens `C:\ProgramData\Halvard\guard.log`, or exits the tray only. Double-click opens the console. A named mutex keeps a single tray icon.

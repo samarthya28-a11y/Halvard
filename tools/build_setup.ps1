@@ -22,7 +22,8 @@ if (-not (Test-Path $tray)) { throw "halvard-tray.exe was not produced" }
 $msi = Join-Path $root "dist\Halvard-$ver.msi"
 if (-not (Test-Path $msi)) { throw "Halvard-$ver.msi was not produced" }
 python -m pip install --disable-pip-version-check pyinstaller
-python -m PyInstaller --noconfirm --clean --name HalvardSetup --onefile --windowed --uac-admin --paths src `
+# No --uac-admin: opening the console from the tray must not require Administrator. Setup and uninstall still elevate.
+python -m PyInstaller --noconfirm --clean --name HalvardSetup --onefile --windowed --paths src `
   --hidden-import halvard.product.wizard `
   --hidden-import halvard.product.console `
   --hidden-import halvard.product.documents `
