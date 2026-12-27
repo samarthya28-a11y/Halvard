@@ -158,8 +158,13 @@ class InstallTests(unittest.TestCase):
         server = serve_in_thread(cfg, root / "app" / "docs")
         cfg.listen_port = server.server_address[1]
         cfg.save(root / "data" / "halvard.json")
-        again = main(["console", "--data", str(root / "data")])
-        self.assertEqual(again, 0)
+        done = []
+        worker = __import__("threading").Thread(target=lambda: done.append(main(["console", "--data", str(root / "data")])))
+        worker.daemon = True
+        worker.start()
+        worker.join(5)
+        self.assertFalse(worker.is_alive(), "a second console start must return instead of serving forever")
+        self.assertEqual(done, [0])
         server.shutdown()
         tmp.cleanup()
 

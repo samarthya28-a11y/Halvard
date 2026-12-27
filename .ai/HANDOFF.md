@@ -11,7 +11,7 @@ Verified live by the owner: 0.9.9 ETW/service/MSI/reboot; 0.12.1 `HalvardSetup.e
 
 ## 0.12.3 changes
 1. Tray **Open Halvard Console** and double-click start the local console if needed, wait until it listens, then open the browser. A warning pop-up appears if setup, config, or the browser launch fails.
-2. `HalvardSetup.exe` is no longer `--uac-admin`, so opening the console does not need Administrator. Setup and uninstall still elevate. A second console start reuses the running page.
+2. `HalvardSetup.exe` is no longer `--uac-admin`, so opening the console does not need Administrator. Setup and uninstall still elevate. A second console start reuses the running page. On Windows a second bind can succeed, so the console checks whether the port is already listening before it starts.
 3. **Open Guard Log** opens the log or the Halvard folder and says so if the log is not there yet.
 
 ## Next milestones for v1.0
