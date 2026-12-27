@@ -258,12 +258,88 @@ pub fn default_guard_log() -> PathBuf {
 }
 
 pub fn console_port_from_config(text: &str) -> u16 {
-    let Ok(v) = serde_json::from_str::<Value>(text) else { return 8470 };
-    v.get("listen_port").and_then(Value::as_u64).and_then(|n| u16::try_from(n).ok()).filter(|p| *p > 0).unwrap_or(8470)
+    console_launch_from_config(text).port
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ConsoleLaunch {
+    pub port: u16,
+    pub data_dir: String,
+    pub install_dir: String,
+    pub url: String,
+    pub runs_console: bool,
+}
+
+pub fn console_launch_from_config(text: &str) -> ConsoleLaunch {
+    let parsed = serde_json::from_str::<Value>(text).ok();
+    let port = parsed
+        .as_ref()
+        .and_then(|v| v.get("listen_port"))
+        .and_then(Value::as_u64)
+        .and_then(|n| u16::try_from(n).ok())
+        .filter(|p| *p > 0)
+        .unwrap_or(8470);
+    let data_dir = parsed
+        .as_ref()
+        .and_then(|v| v.get("data_dir"))
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .trim()
+        .to_string();
+    let install_dir = parsed
+        .as_ref()
+        .and_then(|v| v.get("install_dir"))
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .trim()
+        .to_string();
+    let deployment = parsed
+        .as_ref()
+        .and_then(|v| v.get("deployment"))
+        .and_then(Value::as_str)
+        .unwrap_or("standalone");
+    let runs_console = deployment == "standalone" || deployment == "onsite_server" || deployment.is_empty();
+    let remote = parsed
+        .as_ref()
+        .and_then(|v| v.get("console_url"))
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .trim()
+        .to_string();
+    let url = if runs_console || remote.is_empty() { console_url(port) } else { remote };
+    ConsoleLaunch { port, data_dir, install_dir, url, runs_console }
+}
+
+pub fn setup_exe_candidates(install_dir: &str, local_app_data: &str, program_files: &str) -> Vec<PathBuf> {
+    let mut out = Vec::new();
+    let mut push = |p: PathBuf| {
+        if !out.iter().any(|e| e == &p) {
+            out.push(p);
+        }
+    };
+    if !install_dir.is_empty() {
+        push(PathBuf::from(install_dir).join("HalvardSetup.exe"));
+    }
+    if !local_app_data.is_empty() {
+        push(PathBuf::from(local_app_data).join("Programs").join("Halvard").join("HalvardSetup.exe"));
+    }
+    if !program_files.is_empty() {
+        push(PathBuf::from(program_files).join("Halvard").join("HalvardSetup.exe"));
+    }
+    out
 }
 
 pub fn console_url(port: u16) -> String {
     format!("http://127.0.0.1:{port}/")
+}
+
+pub fn console_unavailable_alert(detail: &str) -> Alert {
+    Alert {
+        kind: AlertKind::TamperWarning,
+        title: "Halvard Console".into(),
+        body: detail.to_string(),
+        icon: BalloonIcon::Warning,
+    }
 }
 
 pub fn tooltip(protected: bool) -> &'static str {
@@ -478,5 +554,37 @@ mod tests {
         assert_eq!(console_url(8470), "http://127.0.0.1:8470/");
         assert_eq!(tooltip(true), "Halvard Guard — Protected");
         assert_eq!(tooltip(false), "Halvard Guard — Service Stopped");
+    }
+
+    #[test]
+    fn console_launch_reads_install_and_data_dirs() {
+        let c = console_launch_from_config(
+            r#"{"listen_port":8470,"data_dir":"C:\\Users\\a\\AppData\\Local\\Halvard","install_dir":"C:\\Users\\a\\AppData\\Local\\Programs\\Halvard"}"#,
+        );
+        assert_eq!(c.port, 8470);
+        assert!(c.data_dir.ends_with("Halvard"));
+        assert!(c.install_dir.contains("Programs"));
+        assert_eq!(c.url, "http://127.0.0.1:8470/");
+        assert!(c.runs_console);
+        let missing = console_launch_from_config("not json");
+        assert_eq!(missing.port, 8470);
+        assert!(missing.data_dir.is_empty());
+        let joined = console_launch_from_config(
+            r#"{"deployment":"join_onsite","console_url":"http://console.internal:8470","listen_port":0}"#,
+        );
+        assert!(!joined.runs_console);
+        assert_eq!(joined.url, "http://console.internal:8470");
+    }
+
+    #[test]
+    fn setup_exe_candidates_prefer_the_configured_install_dir() {
+        let paths = setup_exe_candidates(
+            r"C:\Users\a\AppData\Local\Programs\Halvard",
+            r"C:\Users\a\AppData\Local",
+            r"C:\Program Files",
+        );
+        assert_eq!(paths[0], PathBuf::from(r"C:\Users\a\AppData\Local\Programs\Halvard").join("HalvardSetup.exe"));
+        assert!(paths.iter().any(|p| p.ends_with(PathBuf::from("Programs").join("Halvard").join("HalvardSetup.exe"))));
+        assert!(paths.iter().any(|p| p.ends_with(PathBuf::from("Halvard").join("HalvardSetup.exe"))));
     }
 }

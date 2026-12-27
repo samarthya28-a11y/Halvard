@@ -55,6 +55,10 @@ def main(argv=None) -> int:
         if args.command == "documents":
             print(write_documents())
             return 0
+        if args.command in ("setup", "uninstall") and sys.platform == "win32":
+            from halvard.product.install import ensure_admin
+            if not ensure_admin():
+                return 0
         if args.command == "uninstall":
             print(json.dumps(uninstall_product(args.data, purge_data=args.purge_data), indent=2))
             return 0
@@ -94,15 +98,55 @@ def _silent(args) -> int:
     return 0
 
 
+def _console_listening(host: str, port: int) -> bool:
+    import socket
+    if port <= 0:
+        return False
+    try:
+        with socket.create_connection((host if host not in ("", "0.0.0.0") else "127.0.0.1", port), timeout=0.3):
+            return True
+    except OSError:
+        return False
+
+
 def _console(data: str, open_browser: bool = False) -> int:
     from halvard.product.console import ConsoleServer, ConsoleState
     from halvard.product.deploy import ProductConfig
-    cfg = ProductConfig.load(Path(data) / "halvard.json")
+    cfg_path = Path(data) / "halvard.json"
+    if not cfg_path.is_file():
+        raise SetupError("No Halvard install was found in that data folder. Run HalvardSetup.exe and finish setup first.")
+    cfg = ProductConfig.load(cfg_path)
     if not cfg.runs_console:
+        if open_browser and cfg.console_url:
+            try:
+                webbrowser.open(cfg.console_url)
+            except OSError:
+                pass
+            return 0
         print("This install joins a console at " + cfg.console_url + " and does not open one.", file=sys.stderr)
         return 2
+    url = cfg.local_url if cfg.local_url.endswith("/") else cfg.local_url + "/"
+    if _console_listening(cfg.listen_host or "127.0.0.1", int(cfg.listen_port)):
+        # Windows lets a second bind succeed on the same port, then serve_forever never returns.
+        if open_browser:
+            try:
+                webbrowser.open(url)
+            except OSError:
+                pass
+        print(url, flush=True)
+        return 0
     state = ConsoleState(Path(cfg.data_dir) / "console-state.json", cfg)
-    server = ConsoleServer(cfg, state, Path(cfg.install_dir) / "docs")
+    try:
+        server = ConsoleServer(cfg, state, Path(cfg.install_dir) / "docs")
+    except OSError:
+        # The console is already listening. Opening it again should still show the page.
+        if open_browser:
+            try:
+                webbrowser.open(url)
+            except OSError:
+                pass
+        print(url, flush=True)
+        return 0
     _start_reports(cfg)
     url = f"http://127.0.0.1:{server.server_address[1]}/"
     print(url, flush=True)
