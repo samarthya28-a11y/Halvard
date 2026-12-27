@@ -37,6 +37,9 @@ powershell -File tools\build_setup.ps1
 ```
 Needs Visual Studio Build Tools (MSVC) and `rustup default stable-x86_64-pc-windows-msvc`. After install, right-click the tray and use **Open Halvard Console**. The console page should appear in the browser.
 
+## OneDrive check (2026-12-27)
+Owner asked whether Halvard freezing OneDrive is legitimate. Code review, no laptop `guard.log` in this session: OneDrive is not on the default trust list and is not a never-freeze system process. A write, delete, or rename of a tripwire by `OneDrive.exe` freezes it. Reads do not. Default decoys live in `C:\HalvardPilot`, which OneDrive does not sync unless that folder was added. A freeze is a false positive against a needed sync client when OneDrive rewrites a decoy, especially if decoys sit in a OneDrive-backed Documents folder. Confirm from `C:\ProgramData\Halvard\guard.log`: process, path, and reason. Do not trust a bare `OneDrive.exe` name; a copy in Downloads would then be trusted too.
+
 ## Advisories
 Private/on-prem deployment remains the first commercial path (docs/24). Do not sell before trademark check, signed licence, and a finished soak. Competitors still lead on cloud intel (CrowdStrike), shipped offline rollback (SentinelOne), and inbox bundling (Defender); Halvard's difference is on-device stop + sealed proof + a console the customer can keep. Legal entity for this build: Alpha Web Innovations Pvt. Ltd. GitHub installer artifacts are unsigned lab-soak RC files, not a customer release.
 
