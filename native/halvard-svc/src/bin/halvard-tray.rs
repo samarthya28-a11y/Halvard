@@ -421,8 +421,9 @@ mod win {
     fn open_guard_log(hwnd: HWND, ptr: *mut App) {
         let log = default_guard_log();
         if log.is_file() {
-            if !shell_open(hwnd, &log.display().to_string()) {
-                note(ptr, &format!("Could not open {}. Open that file from File Explorer.", log.display()));
+            // .log is often associated with a PDF reader. guard.log is plain text, so open it in Notepad.
+            if !open_text_file(hwnd, &log.display().to_string()) {
+                note(ptr, &format!("Could not open {}. Run: notepad \"{}\"", log.display(), log.display()));
             }
             return;
         }
@@ -444,6 +445,13 @@ mod win {
 
     fn shell_open(hwnd: HWND, target: &str) -> bool {
         shell_execute(hwnd, "open", target, None)
+    }
+
+    fn open_text_file(hwnd: HWND, path: &str) -> bool {
+        let windir = std::env::var("SystemRoot").unwrap_or_else(|_| r"C:\Windows".into());
+        let notepad = format!(r"{windir}\System32\notepad.exe");
+        let params = format!("\"{path}\"");
+        shell_execute(hwnd, "open", &notepad, Some(&params))
     }
 
     fn shell_execute(hwnd: HWND, verb: &str, file: &str, params: Option<&str>) -> bool {
